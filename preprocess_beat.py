@@ -27,11 +27,18 @@ import librosa
 from pathlib import Path
 from tqdm import tqdm
 
+from datasets.beat_bvh_layout import (
+    CANONICAL_SPINE_NECK_141_CHANNELS,
+    CANONICAL_SPINE_NECK_141_LAYOUT_ID,
+)
+
 sys.path.insert(0, str(Path(__file__).parent))
 
 # ===== 配置 =====
 RAW_DIR   = "./data/BEAT/raw/beat_english_v0.2.1/beat_english_v0.2.1"
-OUT_ROOT  = "./data/BEAT/beat_cache/beat_4english_15_141_sync_v1"
+# Use a new cache name so a canonical rebuild can never silently overwrite the
+# already-trained sync-v1 cache, whose historical 141-D layout was different.
+OUT_ROOT  = "./data/BEAT/beat_cache/beat_4english_15_141_sync_v2"
 
 # 4 位英文说话人的文件夹 ID（对应 BEAT 数据集中的编号）
 SPEAKER_IDS = ["1", "2", "3", "4"]
@@ -54,70 +61,9 @@ class CrossModalDurationMismatch(RuntimeError):
     pass
 
 
-# 从 228 维 BVH 中提取 141 维（47 关节 × 3，去掉 Hips 平移和下肢/末端关节）
-# 关节列表详见脚本头部注释；Hips 保留旋转列[3:6]，其余各取3列
-_BVH_COL_141 = [
-    3, 4, 5,   # Hips rot
-    6, 7, 8,   # Spine
-    9, 10, 11, # Spine1
-    12, 13, 14,# Spine2
-    15, 16, 17,# Spine3
-    18, 19, 20,# Neck
-    # Neck1 excluded
-    24, 25, 26,# Head
-    # HeadEnd excluded
-    30, 31, 32,# RightShoulder
-    33, 34, 35,# RightArm
-    36, 37, 38,# RightForeArm
-    39, 40, 41,# RightHand
-    42, 43, 44,# RightHandMiddle1
-    45, 46, 47,# RightHandMiddle2
-    48, 49, 50,# RightHandMiddle3
-    # RightHandMiddle4 excluded
-    57, 58, 59,# RightHandRing1  (RightHandRing root excluded)
-    60, 61, 62,# RightHandRing2
-    63, 64, 65,# RightHandRing3
-    # RightHandRing4 excluded
-    72, 73, 74,# RightHandPinky1 (RightHandPinky root excluded)
-    75, 76, 77,# RightHandPinky2
-    78, 79, 80,# RightHandPinky3
-    # RightHandPinky4 excluded
-    84, 85, 86,# RightHandIndex
-    87, 88, 89,# RightHandIndex1
-    90, 91, 92,# RightHandIndex2
-    93, 94, 95,# RightHandIndex3
-    # RightHandIndex4 excluded
-    99, 100,101,# RightHandThumb1
-    102,103,104,# RightHandThumb2
-    105,106,107,# RightHandThumb3
-    # RightHandThumb4 excluded
-    111,112,113,# LeftShoulder
-    114,115,116,# LeftArm
-    117,118,119,# LeftForeArm
-    120,121,122,# LeftHand
-    123,124,125,# LeftHandMiddle1
-    126,127,128,# LeftHandMiddle2
-    129,130,131,# LeftHandMiddle3
-    # LeftHandMiddle4 excluded
-    138,139,140,# LeftHandRing1  (LeftHandRing root excluded)
-    141,142,143,# LeftHandRing2
-    144,145,146,# LeftHandRing3
-    # LeftHandRing4 excluded
-    153,154,155,# LeftHandPinky1 (LeftHandPinky root excluded)
-    156,157,158,# LeftHandPinky2
-    159,160,161,# LeftHandPinky3
-    # LeftHandPinky4 excluded
-    165,166,167,# LeftHandIndex
-    168,169,170,# LeftHandIndex1
-    171,172,173,# LeftHandIndex2
-    174,175,176,# LeftHandIndex3
-    # LeftHandIndex4 excluded
-    180,181,182,# LeftHandThumb1
-    183,184,185,# LeftHandThumb2
-    186,187,188,# LeftHandThumb3
-    # LeftHandThumb4 excluded
-    # Legs/feet all excluded
-]
+# 从 228 维 BVH 中提取原作者 canonical spine_neck_141（47 关节 × 3）。
+# 明确排除 Hips；不要再用历史 sync-v1 的 Hips/多 Spine/Head 布局替代。
+_BVH_COL_141 = list(CANONICAL_SPINE_NECK_141_CHANNELS)
 assert len(_BVH_COL_141) == 141, f"Expected 141 cols, got {len(_BVH_COL_141)}"
 _BVH_COL_141 = np.array(_BVH_COL_141, dtype=np.int32)
 
@@ -145,7 +91,11 @@ def _read_bvh_motion(bvh_path):
             if values.size >= 228:
                 motion.append(values[_BVH_COL_141])
             elif values.size == 141:
-                motion.append(values)
+                raise RuntimeError(
+                    "Canonical sync-v2 preprocessing requires the original "
+                    "228-channel BVH. A preselected 141-channel source has no "
+                    "verifiable layout ID and could silently preserve sync-v1."
+                )
     if source_frame_time is None or not math.isfinite(source_frame_time) or source_frame_time <= 0:
         raise RuntimeError(f"Invalid or missing BVH Frame Time in {bvh_path}")
     if not motion:
@@ -274,12 +224,8 @@ def get_bvh_rotation_lines(bvh_path, target_fps=TARGET_POSE_FPS, target_frame_co
 
 def wav_to_npy(wav_path, target_sr=16000):
     """读取 wav 并重采样为 target_sr，返回 numpy array。"""
-    audio, sr = sf.read(wav_path)
-    if audio.ndim == 2:
-        audio = audio[:, 0]              # 立体声取左声道
-    if sr != target_sr:
-        audio = librosa.resample(audio, orig_sr=sr, target_sr=target_sr)
-    return audio.astype(np.float32)
+    from utils.audio_conditioning import load_audio_16k
+    return load_audio_16k(wav_path, target_sr=target_sr)
 
 
 def collect_clips(speaker_ids, raw_dir):
@@ -506,8 +452,7 @@ def compute_stats(split_dir, out_dir):
         import torch
         import datasets.rotation_converter as rot_cvt
     except Exception as e:
-        print(f"  WARN: 无法导入 torch/rot_cvt ({e})，跳过 axis-angle 统计。")
-        use_aa = False
+        raise RuntimeError("Rotation conversion unavailable; refusing incomplete stats") from e
 
     for bf in tqdm(bvh_files, desc="pose stats"):
         rows = []
@@ -541,11 +486,10 @@ def compute_stats(split_dir, out_dir):
                 ).reshape(-1, D_pose).numpy().astype(np.float64)
                 count_aa, mean_aa, M2_aa = welford_update(count_aa, mean_aa, M2_aa, aa)
             except Exception as e:
-                print(f"  WARN: axis-angle 转换失败 ({e})，跳过该文件。")
+                raise RuntimeError(f"Axis-angle conversion failed for {bf}; refusing partial stats") from e
 
     if mean_p is None:
-        print("  ERROR: 未找到任何 BVH 文件，跳过 pose 统计。")
-        return
+        raise RuntimeError("No BVH frames found; refusing empty statistics")
 
     bvh_mean, bvh_std = welford_finalize(count_p, mean_p, M2_p)
     bvh_stat_dir = os.path.join(split_dir, "bvh_rot")
@@ -586,27 +530,35 @@ def compute_stats(split_dir, out_dir):
 
     # ---- Axis-angle stats ----
     if use_aa and mean_aa is not None:
+        if count_aa != count_p:
+            raise RuntimeError("Axis-angle statistics must cover every pose frame")
         aa_mean, aa_std = welford_finalize(count_aa, mean_aa, M2_aa)
         np.save(os.path.join(split_dir, "axis_angle_mean.npy"), aa_mean)
         np.save(os.path.join(split_dir, "axis_angle_std.npy"),  aa_std)
+        from utils.rotation_contract import write_axis_angle_stats_manifest
+        write_axis_angle_stats_manifest(split_dir)
         print(f"  Axis-angle frames: {count_aa}  → {split_dir}")
     else:
-        print("  跳过 axis-angle 统计（需要 torch + datasets.rotation_converter）")
+        raise RuntimeError("No axis-angle statistics were generated")
 
 
 
 def copy_stats_to_val_test(train_dir, val_dir, test_dir):
     """val/test 复用 train 的统计量（DataLoader 会找这些文件）。"""
+    from utils.cache_versions import AXIS_ANGLE_STATS_MANIFEST
+    from utils.rotation_contract import validate_axis_angle_stats
+    validate_axis_angle_stats(train_dir)
     files = [
         "bvh_rot/bvh_mean.npy", "bvh_rot/bvh_std.npy",
         "facial52/json_mean.npy", "facial52/json_std.npy",
         "axis_angle_mean.npy", "axis_angle_std.npy",
+        AXIS_ANGLE_STATS_MANIFEST,
     ]
     for target_dir in [val_dir, test_dir]:
         for rel in files:
             src = os.path.join(train_dir, rel)
             dst = os.path.join(target_dir, rel)
-            if os.path.exists(src) and not os.path.exists(dst):
+            if os.path.exists(src):
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copy2(src, dst)
                 print(f"  Copied {rel} → {target_dir}")
@@ -625,6 +577,7 @@ def write_temporal_manifest(split_dir, split, records, target_fps, skipped=None)
         "target_pose_fps": target_fps,
         "target_facial_fps": target_fps,
         "audio_sample_rate": TARGET_AUDIO_SR,
+        "gesture_layout": CANONICAL_SPINE_NECK_141_LAYOUT_ID,
         "clip_count": len(records),
         "trimmed_clip_count": trimmed_clip_count,
         "skipped_clip_count": len(skipped),

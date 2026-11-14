@@ -1,0 +1,11 @@
+# 复用当前all30的风险与完整物理评分真实接续
+
+按唯一当前状态实际启动Continue-Lan-Risk-Scoring-v1.py一次，session78437/controller7700/1794073374.3549113。25个精确缺项、3新适配器与4控制JSON已经固定主机SFTP独占写入、双端SHA核对，未重装/大迁移/新训练/生成。正式root为logs/c010_completed_generation_scoring_real_LAN_20261108_once_v1，远端owner269560/1794073386.8868911、launcher279132/2026-11-07T17:43:06.8754548Z、零更新评价worker264132/1794073387.8711212当前绑定。
+
+17:43:33Z原实时预检GPU空闲15265MiB、RAM56365375488字节、磁盘299004506112字节均过原门；仅启动观察，当前allocator和持续deadline由原watchdog监督。真实归档安装及工厂装配已过，当前captures有30份NPZ和30 JSON，reused_generation_origin.json确证同一任务旧30包字节/SHA复制。没有新的模型生成调用，carried_generation_root_calls=24000/new_generation_root_calls=0/new_training_updates=0分开列；当前固定风险已有rows_000/001真实标量分片产生。精确完整风险forward与11136行终态仍待回执，不能用部分片数冒充完整评价；评分尚未开始/完整质量证据0。
+
+当前研究回溯6640.657999999938秒，原10800起始余额4159.342000000062；评价回溯1754.0629999999655、原4200起始余额2445.9370000000345，当前实际时间另累计。SETUP/只复制的generation阶段分别102.6954562664032/649.7339999999385上限不重授，risk600/score900和其它阶段仍夹到总剩余deadline。原93源/数学/五核心/2890成本/all30/e014保持，三个family合计32GiB、原资源及较严子限不扩。原I/AT1510更新、十快照及E9、真实30包和旧STOP/raw null都保留。
+
+只续接session78437，不再执行Continue/新root/旧suite或模型smoke，不重训/重新生成。自然完成原768风险前向/11136行、30物理评分器和一次JSON消费者后，核对当前RNG/flags、31 CPU自然退出、原11全文件SHA及owner/launcher/controller/worker创建身份退出，完整记录所有收益/退化。joint quality负结果照实保留，不修阈值、自动重训或推广默认推理。若技术失败，读取当前直接日志保留STOP/实际未知和耗时，不同失败轮盲重启。
+
+证据在logs/c010_completed_generation_scoring_CPU_20261108_v1/active_session.json、launch_claim.json、launch_state.json、first_live_observation.json。此处已进入真实原风险计算，但尚无完整质量结论。

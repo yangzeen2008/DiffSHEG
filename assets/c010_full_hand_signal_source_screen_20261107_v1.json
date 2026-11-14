@@ -1,0 +1,134 @@
+{
+  "schema": "c010_full_hand_signal_source_screen_v1",
+  "date": "2026-11-07",
+  "scope": "finite_two_new_candidates_static_source_only",
+  "candidates": [
+    {
+      "name": "CoordSpeaker",
+      "source": "https://arxiv.org/html/2511.22863v1",
+      "version": "arXiv:2511.22863v1, 2025-11-28",
+      "evidence_sections": [
+        "3.1.1",
+        "3.2.1",
+        "6.2 Motion Representation Alignment",
+        "9.2"
+      ],
+      "claims": {
+        "candidate_motion_input": "YES_AS_DESCRIBED",
+        "generation_representation": "55 joints, 659 features",
+        "caption_representation": "22 joints, 263 features",
+        "individual_fingers_in_caption": "NOT_PRESERVED",
+        "native_quality_or_corrective_direction": "NOT_EVALUATED"
+      },
+      "decision": "NO_GO_DESCRIBED_CAPTION_PATH_AS_COMPLETE_FINGER_CORRECTION_SIGNAL",
+      "limitations": [
+        "Paper-level representation audit only; no original weights/code execution.",
+        "CVPR2026 landing fetch returned 403; no assertion that every later implementation is identical.",
+        "Caption sensitivity is not a validated physical quality direction."
+      ]
+    },
+    {
+      "name": "MotionLLaMA / VersatileMotion",
+      "repository": "ZeyuLing/VersatileMotion",
+      "main_commit": "e521f36dd5ad317bd8b47e69878d0eac79915e58",
+      "legacy_project_page_commit": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+      "files": [
+        {
+          "path": "README.md",
+          "ref": "e521f36dd5ad317bd8b47e69878d0eac79915e58",
+          "git_blob_sha1": "0a81fa5b4d814ff317ebf89af0cf08b56938fccd"
+        },
+        {
+          "path": "DATASET.md",
+          "ref": "e521f36dd5ad317bd8b47e69878d0eac79915e58",
+          "git_blob_sha1": "f5e9dc7e7327f7bdd1e12e3dea2f76ff0490c606"
+        },
+        {
+          "path": "configs/motion_llama/llama3.2_3b_test_m2t.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "a1a9b508c95c30786e5b1f9f3aec48e9b0bcafd1"
+        },
+        {
+          "path": "configs/motion_llama/llama3.2_3b_pretrain_t2m_m2t.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "10d7e6fe45ea6133ed5839f2186b2b0e95a57120"
+        },
+        {
+          "path": "configs/motion_llama/llama3.2_3b_pretrain_unify.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "eb8320df87610561ce0b741d83b48a627f2a93c5"
+        },
+        {
+          "path": "configs/motion_llama/llama3.2_3b_instruct_t2m_m2t.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "b50535588bb5a0762aaa24e5f956f1469384d227"
+        },
+        {
+          "path": "configs/motion_tokenizers/homi_vqvae/homi_gate_encoder_out_gate_64_2048code_1536dim_3depth.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "a7897739b8fec64d1292910bc0bd19fed4b4b022"
+        },
+        {
+          "path": "mmotion/models/generators/motion_tokenizer/encoder_decoders/homi/homi_encdec.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "587ee63d22c00c9b6a0ec331839b4d566fb11bd4"
+        },
+        {
+          "path": "mmotion/datasets/transforms/data_source_transform.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "33ac987e5b62a0cc78a8205e18558c9c7c8d2c95"
+        },
+        {
+          "path": "scripts/data_preprocess/smplx2interhuman.py",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "346e2f932be9c82a5cf9c2d27d3967691dbfee3a"
+        },
+        {
+          "path": "README.md",
+          "ref": "43ac55eb78860c73c83288aa5d3f1fda99d32074",
+          "git_blob_sha1": "03cfe3e2f9d7809400773055668df6ac6ccbbcf1"
+        }
+      ],
+      "main_tree": {
+        "entry_count": 125,
+        "truncated": false,
+        "model_config_checkpoint_roots_found": 0
+      },
+      "legacy_tree": {
+        "entry_count": 1711,
+        "truncated": false
+      },
+      "published_releases_found": 0,
+      "tags_query": "API_NOT_ALLOWED_NOT_CHECKED",
+      "claims": {
+        "main_dataset_format": "SMPLX-55; missing hand/head defaults may be zero",
+        "main_model_release_todo": "UNCHECKED",
+        "legacy_candidate_motion_config": "PRESENT",
+        "legacy_input": "156 position channels, 66 body + 90 hand, rotation/velocity/contact excluded",
+        "legacy_resample_fps": 30,
+        "legacy_nominal_temporal_downsample": 4,
+        "legacy_weights": "INSPECTED_CONFIGS_REFERENCE_LOCAL_WORK_DIRS; COMPATIBLE_PUBLIC_BUNDLE_NOT_LOCATED_IN_THIS_SCOPE",
+        "quality_or_correction_direction": "NOT_EVALUATED"
+      },
+      "decision": "HOLD_NOT_RUNNABLE_CERTIFIED; PARTIAL_GEOMETRY_COVERAGE_NOT_COMPLETE_ORACLE",
+      "limitations": [
+        "Legacy configurations are not validation of available trained checkpoints or working execution.",
+        "Joint positions retain finger geometry but do not preserve every local rotation/expression channel.",
+        "4-frame token spacing does not itself prove jitter insensitivity.",
+        "No repository-history crawl, downloads, path repair, conversion, install, model calls or scoring."
+      ]
+    }
+  ],
+  "decision": "NO_NEW_ADMITTED_COMPLETE_CORRECTION_SIGNAL",
+  "next": "Close these two source screens. Reopen only with concrete official compatible weights and end-to-end candidate trajectory/finger input evidence; no repeated interface polling or unbounded catalogue expansion.",
+  "counters": {
+    "model_calls": 0,
+    "parameter_updates": 0,
+    "motion_generation": 0,
+    "new_motion_measurements": 0,
+    "new_quality_scores": 0,
+    "weight_downloads": 0,
+    "installations": 0
+  },
+  "preserved": "Existing checkpoints, arrays, old metrics, inference defaults and complete quality gate unchanged."
+}

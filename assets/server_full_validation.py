@@ -1,4 +1,4 @@
-"""Orchestrate reproducible blend-5/blend-7 validation on the current server."""
+"""Orchestrate reproducible blend-5/blend-7 validation of the sync-v1 model."""
 
 from __future__ import annotations
 
@@ -22,9 +22,10 @@ from download_long_validation_results import (
 
 
 REMOTE_ROOT = "/root/DiffSHEG"
-EXPERIMENT = "beat_FM_aa_x0_aligned_v1"
+EXPERIMENT = "beat_FM_aa_x0_aligned_sync_v1"
 CHECKPOINT = "pck_best.tar"
-CHECKPOINT_EPOCH = 479
+CHECKPOINT_EPOCH = 499
+CACHE_NAME = "beat_4english_15_141_sync_v1"
 PREFLIGHT_RANGES = "0:20,1000:20,2000:20,3000:20,4000:20"
 CODE_FILES = (
     "models/flow_matching.py",
@@ -154,11 +155,7 @@ def build_args(*, blend: int, tag: str, ranges: str | None, output_gt: bool):
         "--unidiffuser", "True",
         "--axis_angle", "True",
         "--gpu_id", "0",
-        "--beat_cache_name", "beat_4english_15_141",
-        # This checkpoint was trained/evaluated with the legacy cache. The flag
-        # only acknowledges that cache for diagnostic inference; runner.py
-        # still forbids it for training.
-        "--allow_legacy_motion_cache",
+        "--beat_cache_name", CACHE_NAME,
         "--ckpt", CHECKPOINT,
         "--sequential_test_windows",
         "--overlap_len", "24",

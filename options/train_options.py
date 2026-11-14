@@ -36,12 +36,43 @@ class TrainCompOptions(BaseOptions):
                                  help='ODE solver used by Flow Matching sampling')
         self.parser.add_argument('--fm_transition_blend', type=int, default=7,
                                  help='Frames used to blend from an inpainted prefix into newly generated motion')
+        self.parser.add_argument('--fm_release_mode', choices=['fixed', 'full_free'], default='fixed',
+                                 help='Use a fixed release length or cover the complete free stride')
+        self.parser.add_argument('--fm_prefix_condition', action='store_true',
+                                 help='Condition the FM network explicitly on a clean known prefix and its mask')
+        self.parser.add_argument('--fm_prefix_frames', type=int, default=24,
+                                 help='Known-prefix length used by explicit FM future conditioning')
+        self.parser.add_argument('--fm_future_lookahead_frames', type=int, default=0,
+                                 help='Generated right-context frames that are trained but not committed to the long-form output')
+        self.parser.add_argument('--fm_prefix_loss_free_only', action='store_true',
+                                 help='Apply FM vector-field and x0 reconstruction losses only to frames after the known prefix')
+        self.parser.add_argument('--fm_prefix_unconditional_prob', type=float, default=0.0,
+                                 help='Training probability for a no-prefix first-window sample')
+        self.parser.add_argument('--fm_prefix_context_noise_std', type=float, default=0.0,
+                                 help='Small normalized-space perturbation applied to known training context')
+        self.parser.add_argument('--fm_eval_unconditional_samples', type=int, default=0,
+                                 help='Extra validation samples used to assess no-prefix first-window generation')
+        self.parser.add_argument('--fm_rotation_speed_limit_deg', type=float, default=0.0,
+                                 help='Optional inference-only SO(3) per-frame speed cap; 0 disables it')
+        self.parser.add_argument('--fm_rotation_smoothing_strength', type=float, default=0.0,
+                                 help='Optional one-pass SO(3) local smoothing strength in [0,1]; 0 disables it')
+        self.parser.add_argument('--fm_rotation_repair_joints', type=str, default='',
+                                 help='Comma-separated zero-based joint indices repaired at inference; empty means all joints')
         self.parser.add_argument(
             '--fm_expression_condition', choices=['auto', 'x0', 'velocity'], default='auto',
             help='Expression signal passed to the gesture branch; auto preserves legacy checkpoints and uses x0 for new training',
         )
         self.parser.add_argument('--grad_accum_steps', type=int, default=1,
                                  help='Number of micro-batches accumulated before each optimizer step')
+        self.parser.add_argument('--fm_joint_expression_temporal', type=parse_bool, default=True,
+                                 help='v5: add coefficient-space expression temporal supervision in joint FM')
+        self.parser.add_argument('--expression_vel_loss_weight', type=float, default=100.0)
+        self.parser.add_argument('--expression_acc_loss_weight', type=float, default=50.0)
+        self.parser.add_argument('--expression_jerk_loss_weight', type=float, default=10.0)
+        self.parser.add_argument('--gradient_diagnostics_every', type=int, default=0,
+                                 help='Opt-in per-loss parameter-gradient audit interval; 0 disables it')
+        self.parser.add_argument('--gradient_diagnostics_max_batches', type=int, default=3,
+                                 help='Hard bound on diagnostic batches; single-process training only')
 
         self.parser.add_argument('--resume', action="store_true", help='Is this trail continued from previous trail?')
         self.parser.add_argument('--allow_legacy_checkpoint', action='store_true', help='Allow resuming a checkpoint without a saved config (unsafe; legacy FM uses velocity conditioning)')
@@ -54,6 +85,8 @@ class TrainCompOptions(BaseOptions):
             help='Frequency of updating resumable latest.tar (by epoch)',
         )
         self.parser.add_argument('--eval_every_e', type=int, default=5, help='Frequency of animation results (by epoch)')
+        self.parser.add_argument('--validation_seed', type=int, default=1234,
+                                 help='Fixed validation noise seed; isolated from training RNG')
         self.parser.add_argument('--save_latest', type=int, default=500, help='Frequency of saving models (by iteration)')
 
         

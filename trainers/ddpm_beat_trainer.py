@@ -35,6 +35,7 @@ from models.gaussian_diffusion import (
 )
 
 import datasets.rotation_converter as rot_cvt
+from datasets.beat_bvh_layout import SYNC_V1_141_CHANNELS
 from utils.motion_metrics import (
     linear_pck_mse,
     normalized_axis_angle,
@@ -42,11 +43,40 @@ from utils.motion_metrics import (
     select_axis_angle_stats,
 )
 from utils.test_selection import safe_result_tag
+from utils.evaluation_runtime import preserved_evaluation_state
+from utils.training_safety import (
+    weighted_prediction_mse, require_finite_loss,
+    validate_validation_metrics, isolated_validation_rng,
+    accumulation_batch_plan, validate_accumulation_checkpoint,
+)
 from .loss_factory import get_loss_func
 
 import soundfile as sf
+import math
 from models.flow_matching import FlowMatching
-from utils.window_stitching import audio_windows_are_consecutive, make_prefix_inpaint
+from utils.window_stitching import (
+    audio_windows_are_consecutive, make_prefix_inpaint,
+    make_inference_windows, inference_commit_end,
+)
+from utils.temporal_training import (
+    expression_temporal_errors,
+    validate_auxiliary_options,
+    ARM_CHAIN_NAMES,
+    gesture_joint_names,
+    temporal_frame_weights,
+    temporal_joint_weights,
+    topk_temporal_tail_loss,
+    weighted_vector_mse,
+)
+from utils.prefix_conditioning import (
+    anchor_known_prefix,
+    future_derivative_mask,
+    known_frame_mask,
+    make_training_prefix_condition,
+    make_ground_truth_prefix_condition,
+    normalize_prefix_condition,
+    prediction_frame_mask,
+)
 
 
 def _cuda_synchronize(device):
@@ -57,6 +87,8 @@ def _cuda_synchronize(device):
 class DDPMTrainer_beat(object):
 
     def __init__(self, args, encoder, eval_model=None):
+        if args.mode == 'train':
+            validate_auxiliary_options(args)
         self.opt = args
         self.device = args.device
         self.encoder = encoder
@@ -122,21 +154,13 @@ class DDPMTrainer_beat(object):
 
 
         if self.opt.dataset_name == 'beat' and (self.opt.expression_only or self.opt.net_dim_pose in (192, 333) or self.opt.unidiffuser):
-            self.face_mean = np.load(f"data/BEAT/beat_cache/{self.opt.beat_cache_name}/train/facial52/json_mean.npy")
-            self.face_std = np.load(f"data/BEAT/beat_cache/{self.opt.beat_cache_name}/train/facial52/json_std.npy")
-            self.facial_list = ['browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 
-                                'browOuterUpRight', 'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 
-                                'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookDownLeft', 'eyeLookDownRight', 
-                                'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft', 'eyeLookOutRight', 
-                                'eyeLookUpLeft', 'eyeLookUpRight', 'eyeSquintLeft', 'eyeSquintRight', 
-                                'eyeWideLeft', 'eyeWideRight', 'jawForward', 'jawLeft', 'jawOpen', 
-                                'jawRight', 'mouthClose', 'mouthDimpleLeft', 'mouthDimpleRight', 
-                                'mouthFrownLeft', 'mouthFrownRight', 'mouthFunnel', 'mouthLeft', 
-                                'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 
-                                'mouthPressRight', 'mouthPucker', 'mouthRight', 'mouthRollLower', 
-                                'mouthRollUpper', 'mouthShrugLower', 'mouthShrugUpper', 'mouthSmileLeft', 
-                                'mouthSmileRight', 'mouthStretchLeft', 'mouthStretchRight', 'mouthUpperUpLeft', 
-                                'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight']
+            from pathlib import Path
+            from utils.deployment_contract import FACIAL_CHANNELS, facial_stats_identity
+            stats_directory = Path(self.opt.mean_pose_path) / self.opt.facial_rep
+            self.opt.facial_stats_id = facial_stats_identity(stats_directory)['facial_stats_id']
+            self.face_mean = np.load(stats_directory / 'json_mean.npy', allow_pickle=False)
+            self.face_std = np.load(stats_directory / 'json_std.npy', allow_pickle=False)
+            self.facial_list = list(FACIAL_CHANNELS)
         
 
     @staticmethod
@@ -147,7 +171,7 @@ class DDPMTrainer_beat(object):
     @staticmethod
     def clip_norm(network_list):
         for network in network_list:
-            clip_grad_norm_(network.parameters(), 0.5)
+            clip_grad_norm_(network.parameters(), 0.5, error_if_nonfinite=True)
 
     @staticmethod
     def step(opt_list):
@@ -177,9 +201,27 @@ class DDPMTrainer_beat(object):
         else:
             t, _ = self.sampler.sample(B, x_start.device)
 
-        # In FM mode the model receives y=None (inpainting is handled by the
-        # FM sampler, not the model's internal outpainting logic).
-        model_y = None if self.opt.flow_matching else inpaint_dict
+        model_y = inpaint_dict
+        if self.opt.flow_matching:
+            if bool(getattr(self.opt, 'fm_prefix_condition', False)):
+                if not model_y:
+                    model_y = make_training_prefix_condition(
+                        motions,
+                        prefix_frames=int(
+                            getattr(self.opt, 'fm_prefix_frames', 24)
+                        ),
+                        unconditional_probability=float(
+                            getattr(self.opt, 'fm_prefix_unconditional_prob', 0.0)
+                        ),
+                        context_noise_std=float(
+                            getattr(self.opt, 'fm_prefix_context_noise_std', 0.0)
+                        ),
+                    )
+                else:
+                    model_y = normalize_prefix_condition(motions, model_y)
+            else:
+                model_y = None
+        self.fm_prefix_condition = model_y if self.opt.flow_matching else None
 
         output = self.diffusion.training_losses(
             model=self.encoder,
@@ -196,6 +238,7 @@ class DDPMTrainer_beat(object):
         )
 
         self.real_noise = output['target']
+        self.fm_training_times = output.get('flow_time')
         self.fake_noise = output['pred']
 
         self.real_vel = output['target_vel']
@@ -223,14 +266,19 @@ class DDPMTrainer_beat(object):
         cur_len = torch.LongTensor([T for ii in range(B)]).to(self.device)
 
         if self.opt.flow_matching:
-            # In FM mode, inpainting is handled by sample_with_inpaint();
-            # the model always receives y=None.
+            # Explicitly conditioned models receive the same clean prefix and
+            # mask contract used during training.  Legacy FM checkpoints keep
+            # y=None and retain their original behavior.
             fm_model_kwargs = {
                 "audio_emb": audio_emb,
                 "length": cur_len,
                 "person_id": p_id,
                 "add_cond": add_cond,
-                "y": None,
+                "y": (
+                    inpaint_dict
+                    if bool(getattr(self.opt, 'fm_prefix_condition', False))
+                    else None
+                ),
                 "pe_type": self.opt.PE
             }
             has_inpaint = (
@@ -286,20 +334,31 @@ class DDPMTrainer_beat(object):
         return output
 
     def backward_G(self):
+        self.loss_terms = {}
         # ------ Primary prediction loss (vector field in FM, noise in DDPM) ------
         expression_mode = self.opt.expression_only or self.opt.gesCondition_expression_only
         split_pos = min(getattr(self.opt, 'split_pos', self.fake_noise.shape[-1]), self.fake_noise.shape[-1])
-        if self.opt.expr_weight == 1 or expression_mode or split_pos == self.fake_noise.shape[-1]:
-            loss_model_pred = self.mse_criterion(self.fake_noise, self.real_noise).mean(dim=-1)
-        else:
-            loss_model_pred = self.mse_criterion(self.fake_noise[..., :split_pos],
-                                              self.real_noise[..., :split_pos]).mean(dim=-1) + \
-                            self.mse_criterion(self.fake_noise[..., split_pos:],
-                                              self.real_noise[..., split_pos:]).mean(dim=-1) * \
-                            self.opt.expr_weight
-        loss_model_pred = (loss_model_pred * self.src_mask).sum() / self.src_mask.sum()
+        loss_model_pred = weighted_prediction_mse(
+            self.fake_noise, self.real_noise, split_pos,
+            self.opt.expr_weight, expression_mode,
+        )
+        prediction_mask = prediction_frame_mask(
+            self.src_mask,
+            self.fm_prefix_condition,
+            free_only=(
+                self.opt.flow_matching
+                and bool(getattr(self.opt, 'fm_prefix_condition', False))
+                and bool(getattr(self.opt, 'fm_prefix_loss_free_only', False))
+            ),
+        )
+        loss_model_pred = self._masked_batch_mean(
+            loss_model_pred,
+            prediction_mask,
+        )
         self.loss_model_pred = 1000 * loss_model_pred
-        self.final_loss = self.loss_model_pred
+        # Keep individual terms independent for diagnostics; in-place += below
+        # must not turn loss_model_pred into the total loss through aliasing.
+        self.final_loss = self.loss_model_pred.clone()
         loss_logs = OrderedDict({})
         loss_logs['loss_model_pred'] = self.loss_model_pred.item()
 
@@ -314,46 +373,130 @@ class DDPMTrainer_beat(object):
                 # Gesture rotations live on SO(3), while expression-only
                 # targets are ordinary blendshape scalars.  Keep the two
                 # temporal losses in their physically appropriate spaces.
-                if self.opt.expression_only or self.opt.gesCondition_expression_only:
+                expression_temporal = (
+                    self.opt.expression_only or self.opt.gesCondition_expression_only
+                )
+                temporal_prediction = anchor_known_prefix(
+                    self.fake_x0,
+                    self.real_x0,
+                    self.fm_prefix_condition,
+                )
+                if expression_temporal:
                     real_vel, real_acc, real_jerk = self._linear_kinematics(self.real_x0)
-                    fake_vel, fake_acc, fake_jerk = self._linear_kinematics(self.fake_x0)
+                    fake_vel, fake_acc, fake_jerk = self._linear_kinematics(
+                        temporal_prediction
+                    )
                 else:
                     real_vel, real_acc, real_jerk = self._gesture_angular_kinematics(self.real_x0)
-                    fake_vel, fake_acc, fake_jerk = self._gesture_angular_kinematics(self.fake_x0)
+                    fake_vel, fake_acc, fake_jerk = self._gesture_angular_kinematics(
+                        temporal_prediction
+                    )
+
+                velocity_mask = future_derivative_mask(
+                    self.src_mask,
+                    self.fm_prefix_condition,
+                    order=1,
+                )
 
                 # 1) 1st-order angular velocity loss
-                loss_vel_rec = self._mean_feature_loss(fake_vel, real_vel)
-                loss_vel_rec = (loss_vel_rec * self.src_mask[:, :-1]).sum() / self.src_mask[:, :-1].sum()
+                loss_vel_rec = (
+                    self._mean_feature_loss(fake_vel, real_vel)
+                    if expression_temporal
+                    else self._weighted_gesture_temporal_loss(fake_vel, real_vel)
+                )
+                loss_vel_rec = self._reduce_temporal_loss(
+                    loss_vel_rec,
+                    velocity_mask,
+                    weighted_frames=not expression_temporal,
+                )
                 self.loss_vel_rec = vel_weight * loss_vel_rec
                 loss_logs['loss_vel_rec'] = self.loss_vel_rec.item()
                 self.final_loss += self.loss_vel_rec
 
+                tail_weight = float(getattr(self.opt, 'temporal_tail_loss_weight', 0.0))
+                if not expression_temporal and tail_weight > 0:
+                    names = gesture_joint_names(
+                        self.opt.beat_cache_name, fake_vel.shape[2]
+                    )
+                    arm_indices = tuple(
+                        index for index, name in enumerate(names)
+                        if name in ARM_CHAIN_NAMES
+                    )
+                    tail_loss = topk_temporal_tail_loss(
+                        fake_vel,
+                        real_vel,
+                        arm_indices,
+                        fraction=float(getattr(self.opt, 'temporal_tail_fraction', 0.1)),
+                        frame_mask=velocity_mask,
+                    )
+                    self.loss_temporal_tail = tail_weight * tail_loss
+                    loss_logs['loss_temporal_tail'] = self.loss_temporal_tail.item()
+                    self.final_loss += self.loss_temporal_tail
+
                 # 2) 2nd-order angular acceleration loss
                 if acc_weight > 0:
-                    loss_acc_rec = self._mean_feature_loss(fake_acc, real_acc)
-                    loss_acc_rec = (loss_acc_rec * self.src_mask[:, :-2]).sum() / self.src_mask[:, :-2].sum()
+                    acceleration_mask = future_derivative_mask(
+                        self.src_mask,
+                        self.fm_prefix_condition,
+                        order=2,
+                    )
+                    loss_acc_rec = (
+                        self._mean_feature_loss(fake_acc, real_acc)
+                        if expression_temporal
+                        else self._weighted_gesture_temporal_loss(fake_acc, real_acc)
+                    )
+                    loss_acc_rec = self._reduce_temporal_loss(
+                        loss_acc_rec,
+                        acceleration_mask,
+                        weighted_frames=not expression_temporal,
+                    )
                     self.loss_acc_rec = acc_weight * loss_acc_rec
                     loss_logs['loss_acc_rec'] = self.loss_acc_rec.item()
                     self.final_loss += self.loss_acc_rec
 
                 # 3) 3rd-order jerk loss
                 if jerk_weight > 0 and fake_jerk.shape[1] > 0:
-                    loss_jerk_rec = self._mean_feature_loss(fake_jerk, real_jerk)
+                    jerk_mask = future_derivative_mask(
+                        self.src_mask,
+                        self.fm_prefix_condition,
+                        order=3,
+                    )
                     loss_jerk_rec = (
-                        loss_jerk_rec * self.src_mask[:, :-3]
-                    ).sum() / self.src_mask[:, :-3].sum()
+                        self._mean_feature_loss(fake_jerk, real_jerk)
+                        if expression_temporal
+                        else self._weighted_gesture_temporal_loss(fake_jerk, real_jerk)
+                    )
+                    loss_jerk_rec = self._reduce_temporal_loss(
+                        loss_jerk_rec,
+                        jerk_mask,
+                        weighted_frames=not expression_temporal,
+                    )
                     self.loss_jerk_rec = jerk_weight * loss_jerk_rec
                     loss_logs['loss_jerk_rec'] = self.loss_jerk_rec.item()
                     self.final_loss += self.loss_jerk_rec
 
                 # 4) x0 Huber reconstruction loss
+                if (not expression_temporal
+                        and bool(getattr(self.opt, 'fm_joint_expression_temporal', False))
+                        and split_pos < self.fake_x0.shape[-1]):
+                    self._joint_expression_temporal_loss(temporal_prediction, loss_logs)
+
+                x0_target = self.real_x0
+                x0_prediction = self.fake_x0
                 if self.opt.dataset_name == 'beat' and self.opt.sem_rep is not None:
-                    loss_x0_rec = self.huber_loss(
-                        self.real_x0 * (self.in_sem.unsqueeze(2) + 1),
-                        self.fake_x0 * (self.in_sem.unsqueeze(2) + 1)
-                    )
-                else:
-                    loss_x0_rec = self.huber_loss(self.real_x0, self.fake_x0)
+                    semantic_weight = self.in_sem.unsqueeze(2) + 1
+                    x0_target = x0_target * semantic_weight
+                    x0_prediction = x0_prediction * semantic_weight
+                x0_elementwise = F.smooth_l1_loss(
+                    x0_target / 0.1,
+                    x0_prediction / 0.1,
+                    reduction='none',
+                ) * 0.1
+                x0_per_frame = x0_elementwise.flatten(start_dim=2).mean(dim=-1)
+                loss_x0_rec = self._masked_batch_mean(
+                    x0_per_frame,
+                    prediction_mask,
+                )
                 self.loss_x0_rec = x0_weight * loss_x0_rec
                 loss_logs['loss_x0_rec'] = self.loss_x0_rec.item()
                 self.final_loss += self.loss_x0_rec
@@ -405,10 +548,18 @@ class DDPMTrainer_beat(object):
                     self.final_loss += self.loss_x0_rec
 
         loss_logs['final_loss'] = self.final_loss.item()
+        self.loss_terms = {
+            name: getattr(self, 'loss_diversity' if name == 'loss_div' else name)
+            for name in loss_logs if name != 'final_loss'
+        }
         return loss_logs
 
     def update(self, loss_divisor=1, step_optimizer=True):
+        if not math.isfinite(float(loss_divisor)) or loss_divisor <= 0:
+            raise ValueError('loss_divisor must be finite and positive')
         loss_logs = self.backward_G()
+        require_finite_loss(self.final_loss)
+        self._maybe_profile_gradients()
         (self.final_loss / float(loss_divisor)).backward()
         if step_optimizer:
             self.clip_norm([self.encoder])
@@ -429,12 +580,16 @@ class DDPMTrainer_beat(object):
         self.encoder.eval()
 
     def save(self, file_name, ep, total_it, fgd, mse, pck, best_fgd, best_mse, best_pck):
+        from utils.cache_versions import TRAINING_LOGIC_VERSION
+        from utils.deployment_admission import diagnostic_checkpoint_metadata
         config = {}
         for key, value in vars(self.opt).items():
             if isinstance(value, (str, int, float, bool, type(None), list, tuple, dict)):
                 config[key] = value
             else:
                 config[key] = str(value)
+        config['training_logic_version'] = TRAINING_LOGIC_VERSION
+        config['gradient_accumulation_weighting'] = 'sample_mean_v1'
         state = {
             'opt_encoder': self.opt_encoder.state_dict(),
             'ep': ep,
@@ -446,6 +601,9 @@ class DDPMTrainer_beat(object):
             'PCK': pck,
             'best_pck': best_pck,
             'config': config,
+            'selection': diagnostic_checkpoint_metadata(
+                os.path.basename(file_name).removesuffix('.tar')
+            ),
         }
         try:
             state['encoder'] = self.encoder.module.state_dict()
@@ -462,9 +620,52 @@ class DDPMTrainer_beat(object):
                 os.remove(tmp_name)
         return
 
-    def load(self, model_dir):
+    def _save_epoch_checkpoints(self, epoch, it, metrics, best, rank=0):
+        """Persist weights and all best scores from the same completed epoch.
+
+        Validation must finish before committing latest/numbered checkpoints.
+        A crash during validation therefore resumes from the previous epoch.
+        """
+        if rank != 0:
+            return best
+        validate_validation_metrics(metrics)
+        best_fgd, best_mse, best_pck = best
+        fgd, mse, pck = metrics if metrics is not None else (None, None, None)
+        improve_fgd = fgd is not None and fgd < best_fgd
+        improve_mse = mse is not None and mse < best_mse
+        improve_pck = pck is not None and pck > best_pck
+        best = (
+            fgd if improve_fgd else best_fgd,
+            mse if improve_mse else best_mse,
+            pck if improve_pck else best_pck,
+        )
+        for improved, name in (
+            (improve_fgd, 'fgd_best.tar'),
+            (improve_mse, 'mse_best.tar'),
+            (improve_pck, 'pck_best.tar'),
+        ):
+            if improved:
+                self.save(pjoin(self.opt.model_dir, name), epoch, it, fgd, mse, pck, *best)
+        latest_every = max(1, int(getattr(self.opt, 'latest_every_e', 1)))
+        if (epoch + 1) % latest_every == 0 or (epoch + 1) == self.opt.num_epochs:
+            self.save(pjoin(self.opt.model_dir, 'latest.tar'), epoch, it, fgd, mse, pck, *best)
+        if (epoch + 1) % self.opt.save_every_e == 0:
+            self.save(pjoin(self.opt.model_dir, 'ckpt_e%03d.tar' % epoch),
+                      epoch, it, fgd, mse, pck, *best)
+        return best
+
+    def load(self, model_dir, *, restore_optimizer=None):
         checkpoint = torch.load(model_dir, map_location=self.device)
         saved_config = checkpoint.get('config')
+        if self.opt.mode == 'train':
+            from utils.rotation_contract import validate_training_logic_checkpoint
+            validate_training_logic_checkpoint(saved_config)
+            validate_accumulation_checkpoint(saved_config,getattr(self.opt,'grad_accum_steps',1))
+        from utils.rotation_contract import validate_checkpoint_statistics
+        validate_checkpoint_statistics(saved_config, getattr(self.opt, 'axis_angle_stats_id', None))
+        saved_facial_id = (saved_config or {}).get('facial_stats_id')
+        if saved_facial_id is not None and saved_facial_id != getattr(self.opt, 'facial_stats_id', None):
+            raise RuntimeError('Checkpoint facial statistics identity mismatch')
 
         if (
             self.opt.mode == 'train'
@@ -489,8 +690,7 @@ class DDPMTrainer_beat(object):
         elif self.opt.flow_matching and saved_config:
             saved_condition = saved_config.get('fm_expression_condition')
             if (
-                self.opt.mode == 'train'
-                and saved_condition in ('x0', 'velocity')
+                saved_condition in ('x0', 'velocity')
                 and saved_condition != self.opt.fm_expression_condition
             ):
                 raise RuntimeError(
@@ -498,14 +698,31 @@ class DDPMTrainer_beat(object):
                     f"checkpoint={saved_condition}, requested={self.opt.fm_expression_condition}"
                 )
 
-        if self.opt.mode == 'train' and saved_config:
+        if saved_config:
             critical_fields = (
                 'dataset_name', 'n_poses', 'net_dim_pose', 'split_pos',
-                'rot_6d', 'flow_matching', 'unidiffuser', 'motion_cache_ids',
-                'hubert_cache_bindings', 'axis_angle', 'addHubert',
-                'encode_hubert', 'vel_loss_weight', 'acc_loss_weight',
-                'jerk_loss_weight', 'x0_rec_weight',
+                'axis_angle_convention', 'axis_angle_stats_id',
+                'rot_6d', 'axis_angle', 'flow_matching', 'unidiffuser',
+                'fm_prefix_condition', 'fm_prefix_frames', 'fm_future_lookahead_frames',
+                'addHubert', 'encode_hubert',
             )
+            if self.opt.mode == 'train':
+                critical_fields += (
+                    'motion_cache_ids', 'hubert_cache_bindings',
+                    'vel_loss_weight', 'acc_loss_weight', 'jerk_loss_weight', 'x0_rec_weight',
+                    'fm_joint_expression_temporal', 'expression_vel_loss_weight',
+                    'expression_acc_loss_weight', 'expression_jerk_loss_weight',
+                    'temporal_arm_weight', 'temporal_forearm_weight',
+                    'temporal_free_tail_frames', 'temporal_free_tail_weight',
+                    'temporal_boundary_prefix_frames', 'temporal_boundary_radius',
+                    'temporal_boundary_weight', 'temporal_tail_loss_weight', 'temporal_tail_fraction',
+                    'fm_prefix_loss_free_only', 'fm_release_mode',
+                    'fm_prefix_unconditional_prob', 'fm_prefix_context_noise_std',
+                    'expr_weight', 'add_vel_loss', 'vel_loss_start', 'batch_size', 'grad_accum_steps',
+                    'diversity_loss_weight', 'ortho_loss_weight',
+                    'fm_solver', 'fm_sample_steps', 'validation_seed',
+                    'fm_transition_blend', 'fm_rotation_speed_limit_deg', 'fm_rotation_smoothing_strength',
+                )
             mismatches = []
             for field in critical_fields:
                 if field in saved_config and hasattr(self.opt, field):
@@ -522,7 +739,9 @@ class DDPMTrainer_beat(object):
         if self.opt.PE == "pe_sinu_repeat":
             mm = checkpoint['encoder']['PE.pe'][:, :self.n_poses, :]
             checkpoint['encoder']['PE.pe'] = torch.cat((mm, mm, mm, mm), -2)
-        if self.opt.is_train:
+        if restore_optimizer is None:
+            restore_optimizer = self.opt.is_train
+        if restore_optimizer:
             self.opt_encoder.load_state_dict(checkpoint['opt_encoder'])
         
         target_encoder = self.encoder.module if hasattr(self.encoder, 'module') else self.encoder
@@ -599,15 +818,152 @@ class DDPMTrainer_beat(object):
         """Return one loss value per batch item and frame."""
         elementwise = self.mse_criterion(prediction, target)
         return elementwise.flatten(start_dim=2).mean(dim=-1)
+
+    @staticmethod
+    def _masked_batch_mean(values, weights):
+        """Give each sample equal weight even when it has fewer free frames."""
+        weights = weights.to(device=values.device, dtype=values.dtype)
+        denominators = weights.sum(dim=1)
+        per_sample = (
+            (values * weights).sum(dim=1)
+            / denominators.clamp_min(1.0)
+        )
+        valid_samples = (denominators > 0).to(values.dtype)
+        return (
+            (per_sample * valid_samples).sum()
+            / valid_samples.sum().clamp_min(1.0)
+        )
+
+    def _validation_motion_metrics(self, outputs, motions, dataset):
+        expression_mode = (
+            self.opt.expression_only or self.opt.gesCondition_expression_only
+        )
+        if expression_mode:
+            outputs_for_eval = outputs
+            motions_for_eval = motions
+            pck_value, mse_value, errors = linear_pck_mse(
+                outputs_for_eval, motions_for_eval, threshold=0.5
+            )
+        else:
+            metric_kwargs = dict(
+                rot_6d=bool(getattr(self.opt, 'rot_6d', False)),
+                split_pos=self.opt.split_pos,
+                mean_axis_angle=dataset.mean_pose_axis_angle,
+                std_axis_angle=dataset.std_pose_axis_angle,
+            )
+            outputs_for_eval = normalized_axis_angle(outputs, **metric_kwargs)
+            motions_for_eval = normalized_axis_angle(motions, **metric_kwargs)
+            pck_value, mse_value, errors = rotation_pck_mse(
+                outputs, motions, threshold=0.5, **metric_kwargs
+            )
+        return pck_value, mse_value, errors, outputs_for_eval, motions_for_eval
+
+    def _weighted_gesture_temporal_loss(self, prediction, target):
+        joint_weights = temporal_joint_weights(
+            self.opt.beat_cache_name,
+            prediction.shape[2],
+            arm_weight=float(getattr(self.opt, 'temporal_arm_weight', 1.0)),
+            forearm_weight=float(getattr(self.opt, 'temporal_forearm_weight', 1.0)),
+            device=prediction.device,
+            dtype=prediction.dtype,
+        )
+        return weighted_vector_mse(prediction, target, joint_weights)
+
+    def _joint_expression_temporal_loss(self, prediction, loss_logs):
+        weights = [float(getattr(self.opt, 'expression_' + name + '_loss_weight', 0.))
+                   for name in ('vel','acc','jerk')]
+        if any(not math.isfinite(w) or w < 0 for w in weights):
+            raise ValueError('Expression temporal weights must be finite and nonnegative')
+        if not any(weights):
+            return
+        if not hasattr(self, 'face_std'):
+            raise RuntimeError('Joint expression temporal loss requires bound training expression statistics')
+        errors = expression_temporal_errors(
+            prediction, self.real_x0, self.opt.split_pos, self.face_std)
+        for order,(name,weight,values) in enumerate(zip(('vel','acc','jerk'),weights,errors),1):
+            if not weight or not values.shape[1]:
+                continue
+            mask = future_derivative_mask(self.src_mask,self.fm_prefix_condition,order=order)
+            term = weight * self._reduce_temporal_loss(values,mask,weighted_frames=False)
+            key = 'loss_expression_' + name
+            setattr(self,key,term)
+            loss_logs[key] = term.item()
+            self.final_loss = self.final_loss + term
+
+    def _maybe_profile_gradients(self):
+        opt = getattr(self, 'opt', None)
+        interval = int(getattr(opt, 'gradient_diagnostics_every', 0))
+        maximum = int(getattr(opt, 'gradient_diagnostics_max_batches', 3))
+        if interval < 0 or maximum < 0:
+            raise ValueError('Gradient diagnostic bounds cannot be negative')
+        if not interval or not maximum:
+            return
+        if (bool(getattr(opt, 'multiprocessing_distributed', False))
+                or (dist.is_initialized() and dist.get_world_size() > 1)):
+            raise RuntimeError('Gradient diagnostics support only single-process training')
+        batch = getattr(self, '_gradient_diagnostic_batches_seen', 0)
+        self._gradient_diagnostic_batches_seen = batch + 1
+        count = getattr(self, '_gradient_diagnostic_count', 0)
+        if count >= maximum or batch % interval:
+            return
+        from utils.gradient_diagnostics import loss_gradient_report
+        report = {'batch_index':batch,'epoch':self.epoch,
+                  'before_clipping':True,'before_accumulation_scaling':True,
+                  'losses':loss_gradient_report(self.loss_terms,self.encoder.named_parameters())}
+        times = getattr(self, 'fm_training_times', None)
+        if times is not None:
+            report['flow_time_counts_0_25_50_75_100'] = torch.histc(
+                times.detach().float(),bins=4,min=0,max=1).cpu().tolist()
+        directory = self.opt.model_dir
+        os.makedirs(directory,exist_ok=True)
+        with open(pjoin(directory,'gradient_diagnostics.jsonl'),'a',encoding='utf-8') as handle:
+            handle.write(json.dumps(report,allow_nan=False)+'\n')
+        self._gradient_diagnostic_count = count + 1
+
+    def _reduce_temporal_loss(self, values, mask, *, weighted_frames):
+        weights = mask.to(device=values.device, dtype=values.dtype)
+        if weighted_frames:
+            derivative_order = max(1, self.real_x0.shape[1] - values.shape[1])
+            frame_weights = temporal_frame_weights(
+                values.shape[1],
+                free_tail_frames=int(
+                    getattr(self.opt, 'temporal_free_tail_frames', 0)
+                ),
+                free_tail_weight=float(
+                    getattr(self.opt, 'temporal_free_tail_weight', 1.0)
+                ),
+                boundary_prefix_frames=int(
+                    getattr(self.opt, 'temporal_boundary_prefix_frames', 0)
+                ),
+                boundary_radius=int(
+                    getattr(self.opt, 'temporal_boundary_radius', 2)
+                ),
+                boundary_weight=float(
+                    getattr(self.opt, 'temporal_boundary_weight', 1.0)
+                ),
+                derivative_order=derivative_order,
+                device=values.device,
+                dtype=values.dtype,
+            )
+            if self.fm_prefix_condition is None:
+                weights = weights * frame_weights.unsqueeze(0)
+            else:
+                has_prefix = known_frame_mask(self.fm_prefix_condition).any(
+                    dim=1, keepdim=True
+                )
+                conditional_weights = torch.where(
+                    has_prefix,
+                    frame_weights.unsqueeze(0),
+                    torch.ones_like(frame_weights).unsqueeze(0),
+                )
+                weights = weights * conditional_weights
+        return self._masked_batch_mean(values, weights)
     
 
-    def train(self, train_dataset, val_dataset):
-        rank, world_size = get_dist_info()
-        self.to(self.device)
-        self.opt_encoder = optim.Adam(self.encoder.parameters(), lr=self.opt.lr)
+    def _prepare_motion_statistics(self, dataset):
         axis_mean, axis_std = select_axis_angle_stats(
-            train_dataset.mean_pose_axis_angle,
-            train_dataset.std_pose_axis_angle,
+            dataset.mean_pose_axis_angle,
+            dataset.std_pose_axis_angle,
             self.opt.split_pos if not getattr(self.opt, 'rot_6d', False) else self.opt.split_pos // 2,
         )
         self.axis_angle_mean = torch.as_tensor(
@@ -618,6 +974,334 @@ class DDPMTrainer_beat(object):
             device=self.device,
             dtype=torch.float32,
         )
+
+    def _evaluate_loader(self, val_loader, val_dataset, epoch=0, rank=0, log_to_wandb=False):
+        """Score the existing validation protocol without updates or saves."""
+        non_blocking_transfer = bool(getattr(self.opt, 'non_blocking_transfer', True))
+
+        def move_to_device(tensor):
+            return tensor.to(self.device, non_blocking=non_blocking_transfer)
+
+        with preserved_evaluation_state(self.encoder, self.eval_model):
+            self.eval_mode()
+            count = 0.0
+            diversity = AverageMeter('diversity')
+            pck = AverageMeter('pck')
+            srgr = AverageMeter('srgr')
+            mse = AverageMeter('mse')
+            fgd = AverageMeter('fgd')
+            first_window_pck = AverageMeter('first_window_pck')
+            first_window_mse = AverageMeter('first_window_mse')
+            progress = ProgressMeter(
+                len(val_loader) + (self.opt.distributed and (len(val_loader.sampler) * self.opt.world_size < len(val_loader.dataset))),
+                [diversity, pck, srgr, mse],
+                prefix='Test: ')
+            with isolated_validation_rng(
+                int(getattr(self.opt, 'validation_seed', 1234)) + rank, self.device
+            ), torch.no_grad():
+                for i, batch_data in tqdm(enumerate(val_loader)):
+                    if not self.opt.expression_only:
+                        if getattr(self.opt, 'rot_6d', False):
+                            tar_pose = batch_data["pose_6d"]  # [B, T, 282]
+                        elif self.opt.axis_angle:
+                            tar_pose = batch_data["pose_axis_angle"]
+                            tar_pose_euler = move_to_device(batch_data["pose"])
+                        else:
+                            tar_pose = batch_data["pose"] # torch.Size([256, 34, 141])
+                        if self.opt.remove_hand and not getattr(self.opt, 'rot_6d', False):
+                            tar_pose = tar_pose[..., [pp for pp in range(0,21)] + [pp for pp in range(75,87)]]
+                        tar_pose = move_to_device(tar_pose)
+                    if not self.opt.gesture_only:
+                        in_facial = move_to_device(batch_data["facial"]) if self.opt.facial_rep is not None else None  # torch.Size([256, 34, 51])
+
+                    if self.opt.textExpEmoCondition_gesture_only:
+                        in_word = move_to_device(batch_data["word"]) if self.opt.word_rep is not None else None # torch.Size([256, 34])
+                        in_emo = move_to_device(batch_data["emo"]) if self.opt.emo_rep is not None else None # torch.Size([256, 34])
+                        in_facial = torch.cat([in_facial, in_word.unsqueeze(-1), in_emo.unsqueeze(-1)], dim=-1)
+
+
+                    if self.opt.expression_only or self.opt.gesCondition_expression_only:
+                        motions = in_facial
+                    elif self.opt.gesture_only or self.opt.expCondition_gesture_only != None or self.opt.textExpEmoCondition_gesture_only:
+                        motions = tar_pose
+                    else:
+                        motions = torch.cat((tar_pose, in_facial), dim=-1)
+
+                    audio_emb = move_to_device(batch_data["aud_feat"]) if self.opt.audio_rep is not None else None
+
+                    if self.opt.expCondition_gesture_only:
+                        audio_emb = torch.cat((audio_emb, in_facial), dim=-1)
+                    elif self.opt.gesCondition_expression_only:
+                        audio_emb = torch.cat((audio_emb, tar_pose), dim=-1)
+
+                    add_cond = {}
+                    if self.opt.addTextCond:
+                        in_word = move_to_device(batch_data["word"]) if self.opt.word_rep is not None else None # torch.Size([B, 34])
+                        add_cond['text'] = in_word
+                    if self.opt.addEmoCond:
+                        in_emo = move_to_device(batch_data["emo"]) if self.opt.emo_rep is not None else None # torch.Size([B, 34])
+                        add_cond['emo'] = in_emo
+                    if self.opt.expAddHubert or self.opt.addHubert:
+                        add_cond["pretrain_aud_feat"] = move_to_device(batch_data["pretrain_aud_feat"])
+
+                    p_id = batch_data["id"] if self.opt.speaker_id else None # torch.Size([256, 1])
+                    p_id = move_to_device(self.one_hot(p_id, self.opt.speaker_dim))
+
+                    if self.opt.remove_audio:
+                        audio_emb = torch.zeros_like(audio_emb).to(audio_emb.device)
+                    if self.opt.remove_style:
+                        p_id = torch.zeros_like(p_id).to(p_id.device)
+
+                    # Save sem for SRGR before batch_data is overwritten
+                    in_sem = batch_data["sem"]  # [B, T]
+
+                    batch_data = [audio_emb, motions, p_id]
+
+                    if self.opt.use_single_style:
+
+                        p_id = torch.zeros_like(p_id)
+                        p_id[:, :1] = 1
+
+                    audio_emb = audio_emb.detach().float()
+                    motions = motions.detach().float()
+                    p_id = p_id.detach().float()
+                    count += len(motions)
+
+                    prefix_validation = bool(
+                        getattr(self.opt, 'fm_prefix_condition', False)
+                    )
+                    if prefix_validation:
+                        validation_condition = make_training_prefix_condition(
+                            motions,
+                            prefix_frames=int(
+                                getattr(self.opt, 'fm_prefix_frames', 24)
+                            ),
+                            unconditional_probability=0.0,
+                        )
+                        outputs = self.generate_batch(
+                            audio_emb,
+                            p_id,
+                            self.opt.net_dim_pose,
+                            add_cond,
+                            validation_condition,
+                        )
+                        prefix_frames = min(
+                            int(getattr(self.opt, 'fm_prefix_frames', 24)),
+                            motions.shape[1],
+                        )
+                        commit_end = min(
+                            motions.shape[1], prefix_frames + int(self.opt.stride)
+                        )
+                        metric_outputs = outputs[:, prefix_frames:commit_end]
+                        metric_motions = motions[:, prefix_frames:commit_end]
+                        metric_sem = in_sem[:, prefix_frames:commit_end]
+                        if not self.opt.no_fgd:
+                            raise RuntimeError(
+                                'Prefix-future validation requires --no_fgd; '
+                                'run FGD on a separate sequential rollout.'
+                            )
+                    else:
+                        outputs = self.generate_batch(
+                            audio_emb, p_id, self.opt.net_dim_pose, add_cond, {}
+                        )
+                        metric_outputs = outputs
+                        metric_motions = motions
+                        metric_sem = in_sem
+                    B, seq, C = outputs.shape
+
+                    (
+                        pck_val,
+                        mse_val,
+                        metric_errors,
+                        outputs_for_eval,
+                        motions_for_eval,
+                    ) = self._validation_motion_metrics(
+                        metric_outputs, metric_motions, val_dataset
+                    )
+
+                    unconditional_limit = max(
+                        0,
+                        int(getattr(
+                            self.opt, 'fm_eval_unconditional_samples', 0
+                        )),
+                    )
+                    if (
+                        prefix_validation
+                        and first_window_pck.count < unconditional_limit
+                    ):
+                        remaining = unconditional_limit - first_window_pck.count
+                        sample_count = min(B, remaining)
+                        first_add_cond = {
+                            key: value[:sample_count]
+                            for key, value in add_cond.items()
+                        }
+                        first_outputs = self.generate_batch(
+                            audio_emb[:sample_count],
+                            p_id[:sample_count],
+                            self.opt.net_dim_pose,
+                            first_add_cond,
+                            {},
+                        )
+                        first_pck, first_mse, _, _, _ = (
+                            self._validation_motion_metrics(
+                                first_outputs,
+                                motions[:sample_count],
+                                val_dataset,
+                            )
+                        )
+                        first_window_pck.update(first_pck, sample_count)
+                        first_window_mse.update(first_mse, sample_count)
+
+                    if not self.opt.no_fgd:
+                        latent_out = self.eval_model(outputs_for_eval[:, :34].float())
+                        latent_ori = self.eval_model(motions_for_eval[:, :34].float())
+                        #print(latent_out,latent_ori)
+                        if i == 0:
+                            latent_out_all = latent_out.cpu().numpy()
+                            latent_ori_all = latent_ori.cpu().numpy()
+                        else:
+                            latent_out_all = np.concatenate([latent_out_all, latent_out.cpu().numpy()], axis=0)
+                            latent_ori_all = np.concatenate([latent_ori_all, latent_ori.cpu().numpy()], axis=0)
+
+
+
+                    correct = (metric_errors < 0.5).cpu().numpy()
+                    outputs_np = outputs_for_eval.cpu().numpy()
+                    outputs, motions = outputs.cpu(), motions.cpu()
+
+                    # SRGR: semantic-weighted PCK (BEAT paper, Liu et al. 2022)
+                    # sem: [B, T] with values 0-1 (0.1=beat gesture, 0.2-1.0=semantic)
+                    in_sem_np = metric_sem.numpy()
+                    # Mean PCK per frame (average over joints): [B, T]
+                    pck_per_frame = np.mean(correct, axis=2)  # [B, T]
+                    # SRGR = weighted average: sum(sem * pck_per_frame) / sum(sem)
+                    sem_sum = np.sum(in_sem_np)
+                    if sem_sum > 0:
+                        srgr_val = np.sum(in_sem_np * pck_per_frame) / sem_sum
+                    else:
+                        srgr_val = pck_val  # fallback to PCK if no sem data
+
+                    ### diversity
+                    B_div = 50 ## In Ye et al. (ECCV'22), Batch size is 50 when evaluating diversity
+                    if B < B_div:
+                        B_div = B
+                    # out_split = outputs.split(B_div, dim=0)
+                    if B_div >= 2:
+                        out_split = np.split(outputs_np, np.arange(B_div, B, B_div), axis=0)
+                        for idx in range(B // B_div):
+                            div_val = 0.0
+                            for ii in range(0, B_div):
+                                for jj in range(ii+1, B_div):
+                                    dif = out_split[idx][ii] - out_split[idx][jj]
+                                    div_val += np.mean(np.absolute(dif)) ### TODO: check: np.mean() or np.sum()
+                            div_val = div_val * 2 / (B_div * (B_div - 1))
+                            diversity.update(div_val, B_div)
+
+
+                    # update in averagemeter
+                    mse.update(mse_val, B)
+                    pck.update(pck_val, B)
+                    srgr.update(srgr_val, B)
+
+                    if self.opt.debug or (self.opt.max_eval_samples != -1 and pck.count >= self.opt.max_eval_samples):
+                        break
+
+            if self.opt.distributed:  #  all_reduce() is for aggreagating results on each rank
+                diversity.all_reduce()
+                mse.all_reduce()
+                pck.all_reduce()
+                srgr.all_reduce()
+                if int(getattr(
+                    self.opt, 'fm_eval_unconditional_samples', 0
+                )) > 0:
+                    first_window_pck.all_reduce()
+                    first_window_mse.all_reduce()
+
+            if pck.count == 0 or mse.count == 0:
+                raise RuntimeError('Validation produced no samples; refusing to report metrics')
+            if rank == 0:
+                if log_to_wandb and not self.opt.debug:
+                    wandb.log({"MSE": mse.avg, "PCK": pck.avg, "SRGR": srgr.avg, "Diversity": diversity.avg}, step = epoch)
+                print(f"[Validation]: Epoch: {epoch}, MSE: {mse.avg}, PCK: {pck.avg}, SRGR: {srgr.avg}, Diversity: {diversity.avg}")
+                if first_window_pck.count > 0:
+                    if log_to_wandb and not self.opt.debug:
+                        wandb.log({
+                            "FirstWindow_MSE": first_window_mse.avg,
+                            "FirstWindow_PCK": first_window_pck.avg,
+                        }, step=epoch)
+                    print(
+                        f"[Validation-FirstWindow]: Epoch: {epoch}, "
+                        f"MSE: {first_window_mse.avg}, "
+                        f"PCK: {first_window_pck.avg}, "
+                        f"Samples: {first_window_pck.count}"
+                    )
+
+            if not self.opt.no_fgd:
+                fgd_val = data_tools.FIDCalculator.frechet_distance(latent_out_all, latent_ori_all)
+                fgd.update(fgd_val)
+                if self.opt.distributed:
+                    fgd.all_reduce()
+                if rank == 0:
+                    if log_to_wandb and not self.opt.debug:
+                        wandb.log({"FGD": fgd.avg}, step = epoch)
+                    print(f"[Validation]: Epoch: {epoch}, FGD: {fgd.avg}")
+
+            metrics = {
+                'FGD': fgd.avg if not self.opt.no_fgd and self.eval_model is not None else None,
+                'MSE': mse.avg, 'PCK': pck.avg, 'SRGR': srgr.avg,
+                'Diversity': diversity.avg, 'samples': int(pck.count),
+                'first_window_samples': int(first_window_pck.count),
+                'first_window_MSE': first_window_mse.avg if first_window_mse.count else None,
+                'first_window_PCK': first_window_pck.avg if first_window_pck.count else None,
+                'protocol': ('teacher_forced_prefix' if getattr(self.opt, 'fm_prefix_condition', False)
+                             else 'independent_windows'),
+            }
+            validate_validation_metrics((metrics['FGD'], metrics['MSE'], metrics['PCK']))
+            return metrics
+
+    def evaluate(self, val_dataset):
+        """Load the requested checkpoint and run one read-only BEAT pass.
+
+        These are existing window/GT-prefix diagnostics. They are not the
+        multiwindow joint-quality admission report used to promote a model.
+        """
+        if self.opt.mode != 'eval':
+            raise ValueError('Standalone evaluate requires --mode eval')
+        if self.opt.distributed:
+            raise NotImplementedError(
+                'Standalone eval currently requires a single process; '
+                'distributed scoring needs an explicit complete-sample aggregation protocol'
+            )
+        if len(val_dataset) == 0:
+            raise RuntimeError('Validation produced no samples; refusing to report metrics')
+        self.to(self.device)
+        self._prepare_motion_statistics(val_dataset)
+        checkpoint_path = pjoin(self.opt.model_dir, self.opt.ckpt)
+        saved_epoch, _, _, _, _ = self.load(checkpoint_path, restore_optimizer=False)
+        workers = max(0, int(self.opt.workers))
+        loader_options = {'num_workers': workers, 'pin_memory': True}
+        if workers:
+            loader_options.update(
+                persistent_workers=False,
+                prefetch_factor=max(1, int(getattr(self.opt, 'prefetch_factor', 2))),
+            )
+        val_loader = DataLoader(
+            val_dataset, batch_size=self.opt.batch_size, shuffle=False,
+            **loader_options,
+        )
+        metrics = self._evaluate_loader(val_loader, val_dataset, epoch=saved_epoch)
+        metrics.update(
+            checkpoint=checkpoint_path, optimizer_updates=0,
+            quality_admission='NOT_EVALUATED',
+        )
+        return metrics
+
+    def train(self, train_dataset, val_dataset):
+        validate_auxiliary_options(self.opt)
+        rank, world_size = get_dist_info()
+        self.to(self.device)
+        self.opt_encoder = optim.Adam(self.encoder.parameters(), lr=self.opt.lr)
+        self._prepare_motion_statistics(train_dataset)
         it = 0
         cur_epoch = 0
         best_fgd = 99999
@@ -756,11 +1440,14 @@ class DDPMTrainer_beat(object):
                                                     device=motions.device)  # Do inpainting/generation in those frames
                     inpaint_dict['outpainting_mask'][..., :self.opt.overlap_len, :] = True  # True means use gt motion 
                 self.forward(batch_data, add_cond=add_cond, inpaint_dict=inpaint_dict)
-                group_start = (i // accumulation_steps) * accumulation_steps
-                group_size = min(accumulation_steps, len(train_loader) - group_start)
-                should_step = (i - group_start + 1) == group_size
+                # Last microbatch may contain fewer samples. Equal weighting
+                # of microbatch means would over-weight that short batch.
+                loss_divisor, should_step = accumulation_batch_plan(
+                    i, len(train_loader.sampler), self.opt.batch_size,
+                    accumulation_steps, motions.shape[0],
+                )
                 log_dict = self.update(
-                    loss_divisor=group_size,
+                    loss_divisor=loss_divisor,
                     step_optimizer=should_step,
                 )
                 for k, v in log_dict.items():
@@ -784,17 +1471,7 @@ class DDPMTrainer_beat(object):
                 if self.opt.debug:
                     break
 
-            latest_every_e = max(1, int(getattr(self.opt, 'latest_every_e', 1)))
-            should_save_latest = (
-                (epoch + 1) % latest_every_e == 0
-                or (epoch + 1) == self.opt.num_epochs
-            )
-            if rank == 0 and should_save_latest:
-                self.save(pjoin(self.opt.model_dir, 'latest.tar'), epoch, it, None, None, None, best_fgd, best_mse, best_pck)
-
-            if (epoch+1) % self.opt.save_every_e == 0 and rank == 0:
-                self.save(pjoin(self.opt.model_dir, 'ckpt_e%03d.tar'%(epoch)),
-                            epoch, it, None, None, None, best_fgd, best_mse, best_pck)
+            epoch_metrics = None
             
             ################################## Evaluation ####################################
             
@@ -802,198 +1479,15 @@ class DDPMTrainer_beat(object):
             # embed_space_evaluator = EmbeddingSpaceEvaluator(self.opt.embed_net_path, self.device)
             # if (epoch+1) % self.opt.eval_every_e == 0 and rank == 0:
             if (epoch+1) % self.opt.eval_every_e == 0:
-                self.eval_mode()
-                count = 0.0
-                diversity = AverageMeter('diversity')
-                pck = AverageMeter('pck')
-                srgr = AverageMeter('srgr')
-                mse = AverageMeter('mse')
-                fgd = AverageMeter('fgd')
-                progress = ProgressMeter(
-                    len(val_loader) + (self.opt.distributed and (len(val_loader.sampler) * self.opt.world_size < len(val_loader.dataset))),
-                    [diversity, pck, srgr, mse],
-                    prefix='Test: ')
-                with torch.no_grad():
-                    for i, batch_data in tqdm(enumerate(val_loader)):
-                        if not self.opt.expression_only:
-                            if getattr(self.opt, 'rot_6d', False):
-                                tar_pose = batch_data["pose_6d"]  # [B, T, 282]
-                            elif self.opt.axis_angle:
-                                tar_pose = batch_data["pose_axis_angle"]
-                                tar_pose_euler = move_to_device(batch_data["pose"])
-                            else:
-                                tar_pose = batch_data["pose"] # torch.Size([256, 34, 141])
-                            if self.opt.remove_hand and not getattr(self.opt, 'rot_6d', False):
-                                tar_pose = tar_pose[..., [pp for pp in range(0,21)] + [pp for pp in range(75,87)]]
-                            tar_pose = move_to_device(tar_pose)
-                        if not self.opt.gesture_only:
-                            in_facial = move_to_device(batch_data["facial"]) if self.opt.facial_rep is not None else None  # torch.Size([256, 34, 51])
-                        
-                        if self.opt.textExpEmoCondition_gesture_only:
-                            in_word = move_to_device(batch_data["word"]) if self.opt.word_rep is not None else None # torch.Size([256, 34])
-                            in_emo = move_to_device(batch_data["emo"]) if self.opt.emo_rep is not None else None # torch.Size([256, 34])
-                            in_facial = torch.cat([in_facial, in_word.unsqueeze(-1), in_emo.unsqueeze(-1)], dim=-1)
-                        
+                metrics = self._evaluate_loader(
+                    val_loader, val_dataset, epoch=epoch, rank=rank,
+                    log_to_wandb=True,
+                )
+                epoch_metrics = (metrics['FGD'], metrics['MSE'], metrics['PCK'])
 
-                        if self.opt.expression_only or self.opt.gesCondition_expression_only:
-                            motions = in_facial
-                        elif self.opt.gesture_only or self.opt.expCondition_gesture_only != None or self.opt.textExpEmoCondition_gesture_only:
-                            motions = tar_pose
-                        else:
-                            motions = torch.cat((tar_pose, in_facial), dim=-1)
-
-                        audio_emb = move_to_device(batch_data["aud_feat"]) if self.opt.audio_rep is not None else None
-
-                        if self.opt.expCondition_gesture_only:
-                            audio_emb = torch.cat((audio_emb, in_facial), dim=-1)
-                        elif self.opt.gesCondition_expression_only:
-                            audio_emb = torch.cat((audio_emb, tar_pose), dim=-1)
-                        
-                        add_cond = {}
-                        if self.opt.addTextCond:
-                            in_word = move_to_device(batch_data["word"]) if self.opt.word_rep is not None else None # torch.Size([B, 34])
-                            add_cond['text'] = in_word
-                        if self.opt.addEmoCond:
-                            in_emo = move_to_device(batch_data["emo"]) if self.opt.emo_rep is not None else None # torch.Size([B, 34])
-                            add_cond['emo'] = in_emo
-                        if self.opt.expAddHubert or self.opt.addHubert:
-                            add_cond["pretrain_aud_feat"] = move_to_device(batch_data["pretrain_aud_feat"])
-
-                        p_id = batch_data["id"] if self.opt.speaker_id else None # torch.Size([256, 1])
-                        p_id = move_to_device(self.one_hot(p_id, self.opt.speaker_dim))
-
-                        if self.opt.remove_audio:
-                            audio_emb = torch.zeros_like(audio_emb).to(audio_emb.device)
-                        if self.opt.remove_style:
-                            p_id = torch.zeros_like(p_id).to(p_id.device)
-
-                        # Save sem for SRGR before batch_data is overwritten
-                        in_sem = batch_data["sem"]  # [B, T]
-
-                        batch_data = [audio_emb, motions, p_id]
-
-                        if self.opt.use_single_style:
-                            
-                            p_id = torch.zeros_like(p_id)
-                            p_id[:, :1] = 1
-
-                        audio_emb = audio_emb.detach().float()
-                        motions = motions.detach().float()
-                        p_id = p_id.detach().float()
-                        count += len(motions)
-
-                        # Independent validation clips must not leak GT prefix
-                        # frames into the generated sample or its metrics.
-                        outputs = self.generate_batch(
-                            audio_emb, p_id, self.opt.net_dim_pose, add_cond, {}
-                        )
-                        B, seq, C = outputs.shape
-
-                        expression_mode = self.opt.expression_only or self.opt.gesCondition_expression_only
-                        if expression_mode:
-                            outputs_for_eval = outputs
-                            motions_for_eval = motions
-                            pck_val, mse_val, metric_errors = linear_pck_mse(
-                                outputs, motions, threshold=0.5
-                            )
-                        else:
-                            metric_kwargs = dict(
-                                rot_6d=bool(getattr(self.opt, 'rot_6d', False)),
-                                split_pos=self.opt.split_pos,
-                                mean_axis_angle=val_dataset.mean_pose_axis_angle,
-                                std_axis_angle=val_dataset.std_pose_axis_angle,
-                            )
-                            outputs_for_eval = normalized_axis_angle(outputs, **metric_kwargs)
-                            motions_for_eval = normalized_axis_angle(motions, **metric_kwargs)
-                            pck_val, mse_val, metric_errors = rotation_pck_mse(
-                                outputs, motions, threshold=0.5, **metric_kwargs
-                            )
-
-                        if not self.opt.no_fgd:
-                            latent_out = self.eval_model(outputs_for_eval[:, :34].float())
-                            latent_ori = self.eval_model(motions_for_eval[:, :34].float())
-                            #print(latent_out,latent_ori)
-                            if i == 0:
-                                latent_out_all = latent_out.cpu().numpy()
-                                latent_ori_all = latent_ori.cpu().numpy()
-                            else:
-                                latent_out_all = np.concatenate([latent_out_all, latent_out.cpu().numpy()], axis=0)
-                                latent_ori_all = np.concatenate([latent_ori_all, latent_ori.cpu().numpy()], axis=0)
-
-                        
-
-                        correct = (metric_errors < 0.5).cpu().numpy()
-                        outputs_np = outputs_for_eval.cpu().numpy()
-                        outputs, motions = outputs.cpu(), motions.cpu()
-                        
-                        # SRGR: semantic-weighted PCK (BEAT paper, Liu et al. 2022)
-                        # sem: [B, T] with values 0-1 (0.1=beat gesture, 0.2-1.0=semantic)
-                        in_sem_np = in_sem.numpy()  # [B, T]
-                        # Mean PCK per frame (average over joints): [B, T]
-                        pck_per_frame = np.mean(correct, axis=2)  # [B, T]
-                        # SRGR = weighted average: sum(sem * pck_per_frame) / sum(sem)
-                        sem_sum = np.sum(in_sem_np)
-                        if sem_sum > 0:
-                            srgr_val = np.sum(in_sem_np * pck_per_frame) / sem_sum
-                        else:
-                            srgr_val = pck_val  # fallback to PCK if no sem data
-                        
-                        ### diversity
-                        B_div = 50 ## In Ye et al. (ECCV'22), Batch size is 50 when evaluating diversity
-                        if B < B_div:
-                            B_div = B
-                        # out_split = outputs.split(B_div, dim=0)
-                        if B_div >= 2:
-                            out_split = np.split(outputs_np, np.arange(B_div, B, B_div), axis=0)
-                            for idx in range(B // B_div):
-                                div_val = 0.0
-                                for ii in range(0, B_div):
-                                    for jj in range(ii+1, B_div):
-                                        dif = out_split[idx][ii] - out_split[idx][jj]
-                                        div_val += np.mean(np.absolute(dif)) ### TODO: check: np.mean() or np.sum()
-                                div_val = div_val * 2 / (B_div * (B_div - 1))
-                                diversity.update(div_val, B_div)
-
-                        
-                        # update in averagemeter
-                        mse.update(mse_val, B)
-                        pck.update(pck_val, B)
-                        srgr.update(srgr_val, B)
-
-                        if self.opt.debug or (self.opt.max_eval_samples != -1 and pck.count >= self.opt.max_eval_samples):
-                            break
-
-                if self.opt.distributed:  #  all_reduce() is for aggreagating results on each rank
-                    diversity.all_reduce()
-                    mse.all_reduce()
-                    pck.all_reduce()
-                    srgr.all_reduce()
-                
-                if rank == 0:
-                    if not self.opt.debug:
-                        wandb.log({"MSE": mse.avg, "PCK": pck.avg, "SRGR": srgr.avg, "Diversity": diversity.avg}, step = epoch)
-                    print(f"[Validation]: Epoch: {epoch}, MSE: {mse.avg}, PCK: {pck.avg}, SRGR: {srgr.avg}, Diversity: {diversity.avg}")
-                
-                if not self.opt.no_fgd:
-                    fgd_val = data_tools.FIDCalculator.frechet_distance(latent_out_all, latent_ori_all)
-                    fgd.update(fgd_val)
-                    if self.opt.distributed:
-                        fgd.all_reduce()
-                    if rank == 0:
-                        if not self.opt.debug:
-                            wandb.log({"FGD": fgd.avg}, step = epoch)
-                        print(f"[Validation]: Epoch: {epoch}, FGD: {fgd.avg}")
-
-                if best_fgd > fgd.avg and rank == 0 and self.eval_model != None:
-                    best_fgd = fgd.avg
-                    self.save(pjoin(self.opt.model_dir, 'fgd_best.tar'), epoch, it, fgd.avg, mse.avg, pck.avg, best_fgd, best_mse, best_pck)
-                if best_mse > mse.avg and rank == 0:
-                    best_mse = mse.avg
-                    self.save(pjoin(self.opt.model_dir, 'mse_best.tar'), epoch, it, fgd.avg, mse.avg, pck.avg, best_fgd, best_mse, best_pck)
-                if best_pck < pck.avg and rank == 0:
-                    best_pck = pck.avg
-                    self.save(pjoin(self.opt.model_dir, 'pck_best.tar'), epoch, it, fgd.avg, mse.avg, pck.avg, best_fgd, best_mse, best_pck)
-                # print("Finished Validation")
+            best_fgd, best_mse, best_pck = self._save_epoch_checkpoints(
+                epoch, it, epoch_metrics, (best_fgd, best_mse, best_pck), rank,
+            )
 
 
     def test(self, test_dataset):
@@ -1175,11 +1669,23 @@ class DDPMTrainer_beat(object):
                             audio_fps=16000,
                         )
                         chain_window = same_person and consecutive_audio
-                        inpaint_dict = make_prefix_inpaint(
-                            sample_motion,
-                            previous_sequential_output if chain_window else None,
-                            self.opt.overlap_len,
+                        prefix_source = getattr(
+                            self.opt, 'sequential_prefix_source', 'predicted'
                         )
+                        if chain_window and prefix_source == 'ground_truth':
+                            inpaint_dict = make_ground_truth_prefix_condition(
+                                sample_motion,
+                                prefix_frames=self.opt.overlap_len,
+                            )
+                        else:
+                            inpaint_dict = make_prefix_inpaint(
+                                sample_motion,
+                                previous_sequential_output if chain_window else None,
+                                self.opt.overlap_len,
+                                lookahead_frames=int(getattr(
+                                    self.opt, 'fm_future_lookahead_frames', 0
+                                )),
+                            )
                         sample_output = self.generate_batch(
                             sample_audio_emb,
                             sample_person,
@@ -1347,24 +1853,9 @@ class DDPMTrainer_beat(object):
         
         
         def get_windows(x, size, step):
-            if isinstance(x, dict):
-                out = {}
-                for key in x.keys():
-                    out[key] = get_windows(x[key], size, step)
-                out_dict_list = []
-                for i in range(len(out[list(out.keys())[0]])):
-                    out_dict_list.append({key: out[key][i] for key in out.keys()})
-                return out_dict_list
-            else:
-                seq_len = x.shape[1]
-                if seq_len <= size:
-                    return [x]
-                else:
-                    win_num = (seq_len - (size-step)) / float(step)
-                    out = [x[:, mm*step : mm*step + size, ...] for mm in range(int(win_num))]
-                    if win_num - int(win_num) != 0:
-                        out.append(x[:, int(win_num)*step:, ...])  
-                    return out
+            return make_inference_windows(
+                x, size, step, int(getattr(self.opt, 'fm_future_lookahead_frames', 0))
+            )
                 
         count = 0
         for i, batch_data in enumerate(test_loader):
@@ -1407,7 +1898,15 @@ class DDPMTrainer_beat(object):
             
 
             if not self.opt.output_gt:
-                window_step = self.opt.n_poses - self.opt.overlap_len
+                lookahead_frames = int(getattr(
+                    self.opt, 'fm_future_lookahead_frames', 0
+                ))
+                window_step = (
+                    int(self.opt.stride)
+                    if lookahead_frames > 0
+                    else self.opt.n_poses - self.opt.overlap_len
+                )
+                real_frame_count = motions.shape[1]
                 audio_emb_list = get_windows(audio_emb, self.opt.n_poses, window_step)
                 motions_list = get_windows(motions, self.opt.n_poses, window_step)
                 if add_cond not in [None, {}]:
@@ -1430,12 +1929,17 @@ class DDPMTrainer_beat(object):
                         if ii == 0:
                             if self.opt.fix_very_first:
                                 inpaint_dict['outpainting_mask'][..., :self.opt.overlap_len, :] = True  # True means use gt motion 
-                                inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = motions[:, -self.opt.overlap_len:, ...]
+                                inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = motions[:, :self.opt.overlap_len, ...]
                             else:
                                 pass
                         elif ii > 0:
-                            inpaint_dict['outpainting_mask'][..., :self.opt.overlap_len, :] = True  # True means use gt motion 
-                            inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = outputs[:, -self.opt.overlap_len:, ...]
+                            continued = make_prefix_inpaint(
+                                motions,
+                                outputs,
+                                self.opt.overlap_len,
+                                lookahead_frames=lookahead_frames,
+                            )
+                            inpaint_dict.update(continued)
                             if self.opt.same_overlap_noisy and not self.opt.flow_matching:
                                 inpaint_dict['previous_noisy_tail'] = previous_noisy_tail
                     
@@ -1445,16 +1949,17 @@ class DDPMTrainer_beat(object):
                         outputs = outputs["sample"]
 
                     outputs_np = outputs.cpu().numpy()
-                    if ii == len(motions_list) - 1:
-                        out_motions.append(outputs_np)
-                    else:
-                        out_motions.append(outputs_np[:, :window_step])
+                    commit_end = inference_commit_end(
+                        outputs_np.shape[1], window_step, lookahead_frames,
+                        final=ii == len(motions_list) - 1,
+                    )
+                    out_motions.append(outputs_np[:, :commit_end])
                     
                     if self.opt.debug:
                         break
 
-                out_motions = np.concatenate(out_motions, 1)
-                
+                out_motions = np.concatenate(out_motions, 1)[:, :real_frame_count]
+
             else:
                 out_motions = motions.cpu().numpy()
             
@@ -1470,7 +1975,7 @@ class DDPMTrainer_beat(object):
                     np.save(pjoin(axis_angle_out_path, "%05d.npy" % count), out_motions)
 
                 out_motions = torch.from_numpy(out_motions)
-                denorm_out = out_motions * test_dataset.std_pose_axis_angle + test_dataset.mean_pose_axis_angle
+                denorm_out = out_motions * test_dataset.axis_angle_std_for_cache + test_dataset.mean_pose_axis_angle
                 B, T, C = denorm_out.shape
                 euler_out = rot_cvt.axis_angle_to_euler_angles(denorm_out.reshape(B, T, C//3, 3)).reshape(B,T,C)
                 euler_out = euler_out * (180 / np.pi)
@@ -1538,17 +2043,27 @@ class DDPMTrainer_beat(object):
         return results_dir
     
     def test_custom_aud(self, test_audio_path, test_dataset):
+        from utils.custom_audio_runtime import validate_custom_audio_request
+        from utils.audio_conditioning import build_legacy_windowed_conditions, load_audio_16k
+        from utils.window_stitching import inference_window_starts
+
+        model_dir = pjoin(self.opt.model_dir, self.opt.ckpt)
+        input_contract = getattr(self, 'custom_input_contract', None) or validate_custom_audio_request(self.opt, model_dir)
+        recipe = self.opt.custom_audio_recipe
         rank, world_size = get_dist_info()
         self.to(self.device)
         self.opt.is_train = False
         cur_epoch = 0
 
-        model_dir = pjoin(self.opt.model_dir, self.opt.ckpt)
         cur_epoch, it, _, _, _ = self.load(model_dir)
 
         if self.opt.expAddHubert or self.opt.addHubert:
             from utils.hubert import load_hubert_components
-            wav2vec2_processor, hubert_model = load_hubert_components(device=self.device)
+            wav2vec2_processor, hubert_model = load_hubert_components(
+                model_name=input_contract['hubert_directory'], device=self.device
+            )
+        else:
+            wav2vec2_processor, hubert_model = None, None
 
         if os.path.isdir(test_audio_path):
             aud_list = os.listdir(test_audio_path)
@@ -1559,24 +2074,9 @@ class DDPMTrainer_beat(object):
             test_audio_path = os.path.dirname(test_audio_path)
         
         def get_windows(x, size, step):
-            if isinstance(x, dict):
-                out = {}
-                for key in x.keys():
-                    out[key] = get_windows(x[key], size, step)
-                out_dict_list = []
-                for i in range(len(out[list(out.keys())[0]])):
-                    out_dict_list.append({key: out[key][i] for key in out.keys()})
-                return out_dict_list
-            else:
-                seq_len = x.shape[1]
-                if seq_len <= size:
-                    return [x]
-                else:
-                    win_num = (seq_len - (size-step)) / float(step)
-                    out = [x[:, mm*step : mm*step + size, ...] for mm in range(int(win_num))]
-                    if win_num - int(win_num) != 0:
-                        out.append(x[:, int(win_num)*step:, ...])  
-                    return out
+            return make_inference_windows(
+                x, size, step, int(getattr(self.opt, 'fm_future_lookahead_frames', 0))
+            )
                 
 
         # p_id = 2 # [2, 4, 6, 8]
@@ -1600,7 +2100,9 @@ class DDPMTrainer_beat(object):
         
 
 
-        for p_id_ori in [2,4,6,8]:
+        # Keep changed conditioning and explicit historical reproduction separate.
+        ckpt_epoch += f"_{recipe}_{input_contract['contract_id'][:12]}"
+        for p_id_ori in input_contract['speaker_ids']:
             results_dir = pjoin("results", f"{self.opt.dataset_name}_{self.opt.n_poses}", self.opt.mode, self.opt.name, ckpt_epoch, f"pid_{p_id_ori}")
 
             if self.opt.rename:
@@ -1638,7 +2140,7 @@ class DDPMTrainer_beat(object):
         
 
             p_id = p_id_ori - 1
-            p_id = torch.ones((len(aud_list), 1)) * p_id
+            p_id = torch.ones((1, 1)) * p_id  # One audio is generated per iteration.
             p_id = self.one_hot(p_id, self.opt.speaker_dim).detach().to(self.device)
             
             sr = 16000
@@ -1650,56 +2152,82 @@ class DDPMTrainer_beat(object):
                 if name.endswith((".wav", ".mp3")):
                     # HuBERT expects real 16 kHz samples. librosa.load() would
                     # otherwise silently resample to its 22.05 kHz default.
-                    aud_ori, sr = librosa.load(aud_path, sr=16000, mono=True)
+                    if recipe == 'legacy_windowed':
+                        aud_ori, sr = load_audio_16k(aud_path), 16000
+                    else:
+                        aud_ori, sr = librosa.load(aud_path, sr=16000, mono=True)
                 elif name.endswith(".npy"):
                     aud_ori = np.load(aud_path)
                     sr = 16000
                 
-                aud = librosa.resample(aud_ori, orig_sr=sr, target_sr=18000)
-
-
+                if aud_ori.ndim != 1 or len(aud_ori) == 0:
+                    raise ValueError('Custom audio must contain nonempty mono samples')
+                target_frames = max(1, len(aud_ori) * 15 // sr)
+                lookahead_frames = int(getattr(self.opt, 'fm_future_lookahead_frames', 0))
+                window_step = (int(self.opt.stride) if lookahead_frames > 0
+                               else self.opt.n_poses - self.opt.overlap_len)
+                real_frame_count = target_frames
+                starts = inference_window_starts(
+                    target_frames, self.opt.n_poses, window_step, lookahead_frames
+                )
+                _cuda_synchronize(self.device)
                 time_start = time.perf_counter()
-                mel = librosa.feature.melspectrogram(y=aud, sr=18000, hop_length=1200, n_mels=128)
+                if recipe == 'legacy_windowed':
+                    conditions = build_legacy_windowed_conditions(
+                        aud_ori, starts, wav2vec2_processor, hubert_model, self.device
+                    )
+                    audio_emb_list = [torch.from_numpy(mel).unsqueeze(0).to(self.device)
+                                      for mel in conditions['mel']]
+                    add_cond_list = [
+                        {'pretrain_aud_feat': feat.unsqueeze(0).to(self.device)}
+                        for feat in conditions['hubert']
+                    ] if conditions['hubert'] is not None else [{} for _ in starts]
+                    window_metadata = conditions['windows']
+                else:
+                    # Named historical path: full-clip normalization/context differs
+                    # from training windows. Retained as a context diagnostic;
+                    # complete historical experiments use their frozen scripts.
+                    aud = librosa.resample(aud_ori, orig_sr=sr, target_sr=18000)
+                    mel = librosa.feature.melspectrogram(
+                        y=aud, sr=18000, hop_length=1200, n_mels=128
+                    )[..., :target_frames]
+                    audio_emb = torch.from_numpy(mel.T).unsqueeze(0).to(self.device)
+                    audio_emb_list = get_windows(audio_emb, self.opt.n_poses, window_step)
+                    add_cond = {}
+                    if hubert_model is not None:
+                        feat = get_hubert_from_16k_speech_long(
+                            hubert_model, wav2vec2_processor,
+                            torch.from_numpy(aud_ori).unsqueeze(0).to(self.device),
+                            device=self.device,
+                        )
+                        add_cond['pretrain_aud_feat'] = F.interpolate(
+                            feat.swapaxes(-1, -2).unsqueeze(0), size=target_frames,
+                            mode='linear', align_corners=True,
+                        ).swapaxes(-1, -2).to(self.device)
+                    add_cond_list = (get_windows(add_cond, self.opt.n_poses, window_step)
+                                     if add_cond else [{} for _ in starts])
+                    window_metadata = {'source_frames': starts, 'context': 'historical_full_clip'}
+                motions_list = [torch.zeros((1, self.opt.n_poses, self.opt.net_dim_pose),
+                                             device=self.device) for _ in starts]
+                if not (len(audio_emb_list) == len(add_cond_list) == len(motions_list)):
+                    raise RuntimeError('Audio and motion window timelines differ')
+                _cuda_synchronize(self.device)
+                preprocessing_time += time.perf_counter() - time_start
+                from utils.deployment_contract import hash_file
+                with open(pjoin(results_dir, f"{os.path.splitext(name)[0]}.conditioning.json"),
+                          'w', encoding='utf-8') as metadata_file:
+                    json.dump({
+                        'input_contract': input_contract, 'effective_audio_recipe': recipe,
+                        'quality_admission': 'NOT_EVALUATED',
+                        'source_audio_sha256': hash_file(aud_path),
+                        'decoded_sample_count': len(aud_ori), 'sample_rate': sr,
+                        'real_frame_count': real_frame_count, 'windows': window_metadata,
+                    }, metadata_file, indent=2)
 
-                time_1 = time.perf_counter()
-                preprocessing_time += time_1 - time_start
-
-                mel = mel[..., :-1]
-                audio_emb = torch.from_numpy(np.swapaxes(mel, -1, -2))
-                audio_emb = audio_emb.unsqueeze(0).to(self.device)
-                B, N, _ = audio_emb.shape
-                C = self.opt.net_dim_pose
-                motions = torch.zeros((B, audio_emb.shape[-2], C)).to(self.device)
-                ## test_single_audio END
-
-                window_step = self.opt.n_poses - self.opt.overlap_len
-                audio_emb_list = get_windows(audio_emb, self.opt.n_poses, window_step)
-                motions_list = get_windows(motions, self.opt.n_poses, window_step)
-
-                add_cond = {}
-                if self.opt.expAddHubert or self.opt.addHubert:
-                    _cuda_synchronize(self.device)
-                    time_2 = time.perf_counter()
-                    add_cond["pretrain_aud_feat"] = get_hubert_from_16k_speech_long(hubert_model, wav2vec2_processor, torch.from_numpy(aud_ori).unsqueeze(0).to(self.device), device=self.device)
-                    add_cond["pretrain_aud_feat"] = F.interpolate(add_cond["pretrain_aud_feat"].swapaxes(-1,-2).unsqueeze(0), size=audio_emb.shape[-2], mode='linear', align_corners=True).swapaxes(-1,-2)
-                    _cuda_synchronize(self.device)
-                    time_3 = time.perf_counter()
-                    preprocessing_time += time_3 - time_2
-                # Put dict values into self.deivce
-                if isinstance(add_cond, dict):
-                    for key in add_cond.keys():
-                        add_cond[key] = add_cond[key].to(self.device)
-
-
-                if add_cond not in [None, {}]:
-                    add_cond_list = get_windows(add_cond, self.opt.n_poses, window_step)
-                
-                
                 out_motions = []
                 for ii, [audio_emb, motions] in enumerate(zip(audio_emb_list, motions_list)):
                     print(f"Rank {rank}, Style: pid_{p_id_ori}: Name: {os.path.basename(aud_path)}, Video {i+1} / {len(aud_list)}, Clip {ii+1} / {len(audio_emb_list)} ")
-                    if add_cond not in [None, {}]:
-                        add_cond = add_cond_list[ii]
+                    add_cond = add_cond_list[ii]
                     inpaint_dict = {}
                     if self.opt.overlap_len > 0:
                         inpaint_dict['gt'] = torch.zeros_like(motions)
@@ -1709,12 +2237,17 @@ class DDPMTrainer_beat(object):
                         if ii == 0:
                             if self.opt.fix_very_first:
                                 inpaint_dict['outpainting_mask'][..., :self.opt.overlap_len, :] = True  # True means use gt motion 
-                                inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = motions[:, -self.opt.overlap_len:, ...]
+                                inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = motions[:, :self.opt.overlap_len, ...]
                             else:
                                 pass
                         elif ii > 0:
-                            inpaint_dict['outpainting_mask'][..., :self.opt.overlap_len, :] = True  # True means use gt motion 
-                            inpaint_dict['gt'][:, :self.opt.overlap_len, ...] = outputs[:, -self.opt.overlap_len:, ...]
+                            continued = make_prefix_inpaint(
+                                motions,
+                                outputs,
+                                self.opt.overlap_len,
+                                lookahead_frames=lookahead_frames,
+                            )
+                            inpaint_dict.update(continued)
 
                     
                     _cuda_synchronize(self.device)
@@ -1725,15 +2258,16 @@ class DDPMTrainer_beat(object):
                     generation_time += time_end - time_4
 
                     outputs_np = outputs.cpu().numpy()
-                    if ii == len(motions_list) - 1:
-                        out_motions.append(outputs_np)
-                    else:
-                        out_motions.append(outputs_np[:, :window_step])
+                    commit_end = inference_commit_end(
+                        outputs_np.shape[1], window_step, lookahead_frames,
+                        final=ii == len(motions_list) - 1,
+                    )
+                    out_motions.append(outputs_np[:, :commit_end])
                     
                     if self.opt.debug:
                         break
 
-                out_motions = np.concatenate(out_motions, 1)
+                out_motions = np.concatenate(out_motions, 1)[:, :real_frame_count]
                 total_time = preprocessing_time + generation_time
                 frame_count = out_motions.shape[1]
                 print(
@@ -1780,7 +2314,7 @@ class DDPMTrainer_beat(object):
                     np.save(pjoin(axis_angle_out_path, f"{name.split('.')[0]}.npy"), out_motions)
 
                     out_motions = torch.from_numpy(out_motions)
-                    denorm_out = out_motions * test_dataset.std_pose_axis_angle + test_dataset.mean_pose_axis_angle
+                    denorm_out = out_motions * test_dataset.axis_angle_std_for_cache + test_dataset.mean_pose_axis_angle
                     B, T, C = denorm_out.shape
                     euler_out = rot_cvt.axis_angle_to_euler_angles(denorm_out.reshape(B, T, C//3, 3)).reshape(B,T,C)
                     euler_out = euler_out * (180 / np.pi)
@@ -1791,7 +2325,11 @@ class DDPMTrainer_beat(object):
                 np.save(pjoin(results_dir, f"{name.split('.')[0]}.npy"), out_motions)
                 dim_pose_eval = 141 if getattr(self.opt, 'rot_6d', False) else self.opt.dim_pose
                 out_denorm_euler = euler_out.reshape(-1, dim_pose_eval).numpy()
-                self.result2target_vis(out_denorm_euler, os.path.join(results_dir, 'bvh'), f"{name.split('.')[0]}.bvh")
+                if getattr(self.opt, 'custom_bvh_template', None):
+                    self.result2target_vis(
+                        out_denorm_euler, os.path.join(results_dir, 'bvh'),
+                        f"{name.split('.')[0]}.bvh", template_path=self.opt.custom_bvh_template,
+                    )
                 if self.opt.unidiffuser or self.opt.net_dim_pose == 192:
                     np.save(pjoin(results_dir_expr, f"{name.split('.')[0]}.npy"), out_expression)
                     self.write_face_json(out_expression, pjoin(results_dir_expr, 'face_json', f"{name.split('.')[0]}.json"))
@@ -1829,7 +2367,12 @@ class DDPMTrainer_beat(object):
         out_dict = {}
         out_dict["names"] = self.facial_list
         out_dict["frames"] = []
-        for jj, ff in enumerate(pred.squeeze()):
+        pred = np.asarray(pred)
+        if pred.ndim not in (2, 3) or pred.shape[-1] != len(self.facial_list):
+            raise ValueError('Face output must have shape [T,51] or [1,T,51]')
+        if pred.ndim == 3 and pred.shape[0] != 1:
+            raise ValueError('One face JSON file represents one sequence')
+        for jj, ff in enumerate(pred.reshape(-1, len(self.facial_list))):
             frame_dict = {}
             ff = ff * self.face_std + self.face_mean
             frame_dict["weights"] = ff.tolist()
@@ -1839,10 +2382,11 @@ class DDPMTrainer_beat(object):
         with open(out_path, "w") as f:
             json.dump(out_dict, f, indent=4)
 
-    def result2target_vis(self, denorm_rot_euler, save_dir, bvh_name):
-        gt_bvh_path=f'data/BEAT/beat_cache/{self.opt.beat_cache_name}/test/bvh_rot_vis/2_scott_0_1_1.bvh'
+    def result2target_vis(self, denorm_rot_euler, save_dir, bvh_name, template_path=None):
+        gt_bvh_path = template_path or f'data/BEAT/beat_cache/{self.opt.beat_cache_name}/test/bvh_rot_vis/2_scott_0_1_1.bvh'
         ori_list = data_tools.joints_list["beat_joints"]
         target_list = data_tools.joints_list["spine_neck_141"]
+        sync_v1_layout = str(self.opt.beat_cache_name).endswith("_sync_v1")
         file_content_length = 431
             
         #print(short_name)
@@ -1875,8 +2419,11 @@ class DDPMTrainer_beat(object):
             data_each_file = []
             for j, data in enumerate(denorm_rot_euler):
                 data_rotation = offset_data.copy()
-                for iii, (k, v) in enumerate(target_list.items()): # here is 147 rotations by 3
-                    data_rotation[ori_list[k][1]-v:ori_list[k][1]] = data[iii*3:iii*3+3]
+                if sync_v1_layout:
+                    data_rotation[np.asarray(SYNC_V1_141_CHANNELS)] = data
+                else:
+                    for iii, (k, v) in enumerate(target_list.items()):
+                        data_rotation[ori_list[k][1]-v:ori_list[k][1]] = data[iii*3:iii*3+3]
                 data_each_file.append(data_rotation)
         
             for line_data in data_each_file:
@@ -1890,6 +2437,10 @@ def get_hubert_from_16k_speech_long(hubert_model, wav2vec2_processor, speech, de
     #     speech = speech[:, 0] # [T, 2] ==> [T,]
     input_values_all = wav2vec2_processor(speech, return_tensors="pt", sampling_rate=16000).input_values.squeeze(0) # [1, T]
     input_values_all = input_values_all.to(device)
+    if input_values_all.shape[-1] == 0:
+        raise ValueError('HuBERT requires nonempty audio')
+    if input_values_all.shape[-1] < 400:
+        input_values_all = F.pad(input_values_all, (0, 400 - input_values_all.shape[-1]))
     # For long audio sequence, due to the memory limitation, we cannot process them in one run
     # HuBERT process the wav with a CNN of stride [5,2,2,2,2,2], making a stride of 320
     # Besides, the kernel is [10,3,3,3,3,2,2], making 400 a fundamental unit to get 1 time step.

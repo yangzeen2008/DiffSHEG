@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' file: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>表情辨认 · 离线准备版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11161d;color:#edf1f6;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1040px;margin:32px auto;padding:0 24px}h1{font-size:27px;margin:0 0 6px}p{color:#bac6d6;margin:8px 0 16px}.card{padding:22px;border:1px solid #334155;border-radius:16px;background:#1b2430;margin:18px 0}.tag{font-size:13px;color:#f7cf8d}video{display:block;width:100%;max-width:960px;aspect-ratio:12/7;background:#20252c;margin:12px auto;border-radius:8px}button,select,input{font:inherit}button{border:1px solid #52657c;border-radius:9px;padding:10px 18px;background:#26364b;color:#fff;cursor:pointer}button:hover:enabled{background:#344c68}button:disabled{opacity:.45;cursor:default}.primary{background:#2563a0}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}label{display:block}.choices label{display:flex;gap:10px;align-items:center;border:1px solid #53677e;border-radius:10px;padding:12px 20px;cursor:pointer}.choices input{width:18px;height:18px}fieldset{border:0;padding:0;margin:16px 0}legend{font-size:19px;font-weight:600;margin:0 0 12px}select,input[type=text]{border:1px solid #53677e;border-radius:7px;padding:8px;background:#111b27;color:#fff}input[type=text]{width:min(540px,100%)}small{color:#b6c2d3}#error{color:#ffb0ab}#finish{color:#9ce0bb}.hidden{display:none!important}:focus-visible{outline:3px solid #90caf9;outline-offset:4px}@media(max-width:650px){main{margin:16px auto;padding:0 12px}.card{padding:14px}.choices{display:grid;grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+<main>
+<span class="tag">材料与流程准备版 · 尚未开展正式评测</span>
+<h1>比较两边的表情变化</h1>
+<p>请关注左右人物的面部表情，判断两段表情变化是否相同。动作、头部姿态和声音可能相似；这里不评价动作好坏或整体配合。</p>
+<section class="card" id="intro"><p>每段视频约4秒。请用原速完整观看后选择“相同”“不同”或“无法判断”，可以重播。页面不提供正确答案。</p><p>答卷只保存在当前页面内存中，不联网、不自动提交。需要保留时请下载答卷；关闭页面会丢失尚未下载的内容。</p><button id="start" class="primary">检查播放流程</button></section>
+<section class="card hidden" id="task">
+<div class="row spread"><strong id="position"></strong><small id="answered"></small></div>
+<video id="video" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" aria-label="左右表情对照视频"></video>
+<div class="row"><button id="replay">原速重播</button><small id="watch-state">请完整观看视频后作答。</small></div><p id="error" role="alert"></p>
+<fieldset id="choices" disabled><legend>两边的表情变化是相同还是不同？</legend><div class="row choices">
+<label><input type="radio" name="choice" value="same">相同</label><label><input type="radio" name="choice" value="different">不同</label><label><input type="radio" name="choice" value="unable">无法判断</label>
+</div></fieldset>
+<div class="row"><label>把握程度（可选） <select id="confidence"><option value="">不填写</option><option value="1">1 · 很低</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · 很高</option></select></label></div>
+<label style="margin:14px 0">播放或显示问题（可选）<br><input id="issue" type="text" maxlength="500" placeholder="例如：画面过小、声音无法播放"></label>
+<div class="row spread"><button id="previous">上一题</button><button id="next" class="primary" disabled>保存选择并进入下一题</button></div>
+<p id="finish" class="hidden">已完成全部题目，请下载答卷。页面不会自动提交。</p>
+</section>
+<div class="row"><button id="download">下载当前答卷</button><small id="export-state">未填写的题目不会自动生成答案。</small></div>
+</main>
+<script id="trial-data" type="application/json">__PUBLIC_MANIFEST__</script>
+<script>
+'use strict';
+const manifest=JSON.parse(document.getElementById('trial-data').textContent);
+const $=id=>document.getElementById(id),video=$('video');
+let index=0;const answers=new Map(),watched=new Set();
+const current=()=>manifest.trials[index];
+function count(){ $('answered').textContent=`已作答 ${answers.size} / ${manifest.trials.length}`; }
+function remember(){
+ const choice=document.querySelector('input[name=choice]:checked');
+ if(!choice||!watched.has(current().trial_id))return false;
+ answers.set(current().trial_id,{trial_id:current().trial_id,choice:choice.value,confidence:$('confidence').value?Number($('confidence').value):null,display_issue:$('issue').value.trim()});
+ count();return true;
+}
+function show(){
+ const trial=current(),answer=answers.get(trial.trial_id);
+ $('position').textContent=`第 ${index+1} / ${manifest.trials.length} 题`;
+ $('error').textContent='';$('finish').classList.add('hidden');
+ for(const input of document.querySelectorAll('input[name=choice]'))input.checked=!!answer&&input.value===answer.choice;
+ $('confidence').value=answer?.confidence??'';$('issue').value=answer?.display_issue??'';
+ $('choices').disabled=!watched.has(trial.trial_id);$('next').disabled=!answer;
+ $('previous').disabled=index===0;$('next').textContent=index===manifest.trials.length-1?'保存最后一题':'保存选择并进入下一题';
+ $('watch-state').textContent=watched.has(trial.trial_id)?'已完整播放，可重播或修改选择。':'请完整观看视频后作答。';
+ video.src=trial.video;video.playbackRate=1;video.load();count();
+}
+$('start').addEventListener('click',()=>{$('intro').classList.add('hidden');$('task').classList.remove('hidden');show();video.play().catch(()=>{$('watch-state').textContent='请点击视频播放按钮。';});});
+$('replay').addEventListener('click',()=>{video.currentTime=0;video.playbackRate=1;video.play().catch(()=>{$('error').textContent='无法开始播放，请检查本地媒体文件。';});});
+video.addEventListener('ratechange',()=>{if(video.playbackRate!==1)video.playbackRate=1;});
+video.addEventListener('ended',()=>{let played=0;for(let i=0;i<video.played.length;i++)played+=video.played.end(i)-video.played.start(i);if(played<current().duration_seconds-.1){$('watch-state').textContent='请原速完整播放后再作答。';return;}watched.add(current().trial_id);$('choices').disabled=false;$('watch-state').textContent='已播放结束，可作答或重播。';});
+video.addEventListener('error',()=>{$('error').textContent='视频加载失败。请完整解压材料并保留 media 文件夹，再用桌面浏览器打开本页面。';});
+for(const input of document.querySelectorAll('input[name=choice]'))input.addEventListener('change',()=>{remember();$('next').disabled=false;});
+for(const id of ['confidence','issue'])$(id).addEventListener('change',remember);
+$('previous').addEventListener('click',()=>{remember();if(index>0){index--;show();}});
+$('next').addEventListener('click',()=>{if(!remember())return;if(index<manifest.trials.length-1){index++;show();}else{$('finish').classList.remove('hidden');}});
+$('download').addEventListener('click',()=>{
+ if(!$('task').classList.contains('hidden'))remember();
+ const payload={package_id:manifest.package_id,version:1,responses:manifest.trials.filter(t=>answers.has(t.trial_id)).map(t=>answers.get(t.trial_id))};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.download='expression-responses.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ $('export-state').textContent=`已下载 ${answers.size} 条实际选择；未填写题目保持为空。`;
+});
+</script></html>

@@ -6,6 +6,10 @@ import math
 import shutil
 import numpy as np
 import lmdb as lmdb
+from datasets.beat_bvh_layout import (
+    CANONICAL_SPINE_NECK_141_LAYOUT_ID,
+    SYNC_V1_LAYOUT_ID,
+)
 import pandas as pd
 import torch
 import glob
@@ -25,7 +29,10 @@ import datasets.rotation_converter as rot_cvt
 import torch.nn.functional as F
 import pickle
 from utils.hubert import HUBERT_CACHE_VERSION
+from utils.audio_conditioning import get_audio_conditioning_spec, legacy_mel, resize_hubert_tokens
+from utils.deployment_contract import facial_stats_identity
 from utils.cache_versions import (
+    AXIS_ANGLE_CONVENTION,
     ALIGNED_FACIAL_FPS,
     ALIGNED_POSE_FPS,
     MOTION_CACHE_VERSION,
@@ -34,6 +41,7 @@ from utils.cache_versions import (
     TEMPORAL_ALIGNMENT_VERSION,
     TEMPORAL_MANIFEST_NAME,
 )
+from utils.rotation_contract import validate_axis_angle_stats
 
 
 class BeatDataset(Dataset):
@@ -102,11 +110,23 @@ class BeatDataset(Dataset):
             # preloaded_dir = self.data_dir + f"{self.pose_rep}_cache_len{self.pose_length}_stride{self.stride}"
         
         preloaded_dir = self.data_dir + cache_dir_name
+        self._lmdb_path = preloaded_dir
+        self._lmdb_owner_pid = os.getpid()
 
         if args.use_aud_feat or self.opt.expAddHubert or self.opt.addHubert:
             self.aud_feat_path = preloaded_dir.replace(cache_dir_name, "aud_feat_cache/hubert_large_ls960_ft")
             
         
+        self.axis_angle_stats_id = None
+        try:
+            self.axis_angle_stats_id = validate_axis_angle_stats(args.mean_pose_path)
+        except RuntimeError:
+            if (
+                args.mode in ('train', 'prepare_cache')
+                or not getattr(args, 'allow_legacy_motion_cache', False)
+            ):
+                raise
+            logger.warning("Legacy rotation statistics: historical diagnostics only")
         self.mean_pose = np.load(args.mean_pose_path+f"{args.pose_rep}/bvh_mean.npy")
         self.std_pose = np.load(args.mean_pose_path+f"{args.pose_rep}/bvh_std.npy")
         self.mean_pose_axis_angle = np.load(args.mean_pose_path+"axis_angle_mean.npy")
@@ -118,6 +138,12 @@ class BeatDataset(Dataset):
             self.std_audio = np.load(args.mean_pose_path+f"{args.audio_rep}/npy_std.npy")
         self.mean_facial = np.load(args.mean_pose_path+f"{args.facial_rep}/json_mean.npy")
         self.std_facial = np.load(args.mean_pose_path+f"{args.facial_rep}/json_std.npy")
+        self.facial_stats_id = facial_stats_identity(
+            Path(args.mean_pose_path) / args.facial_rep
+        )["facial_stats_id"]
+        # Loading and hashing current files does not prove an older cache used
+        # them. Only a matching identity saved in its manifest binds that cache.
+        self.facial_cache_identity_bound = False
         
         if self.opt.expression_only or self.opt.gesCondition_expression_only:
                 self.motion_std = self.std_facial 
@@ -150,9 +176,17 @@ class BeatDataset(Dataset):
                 self.motion_mean = np.concatenate((self.mean_pose, self.mean_facial), axis=-1)
         
         if self.opt.mode != "test_custom_audio":
+            if self.opt.mode == 'eval':
+                if build_cache:
+                    raise ValueError('Read-only eval must construct BeatDataset with build_cache=False')
+                from utils.evaluation_runtime import require_existing_lmdb
+                require_existing_lmdb(preloaded_dir)
             if build_cache:
                 self.build_cache(preloaded_dir)
-            self.lmdb_env = lmdb.open(preloaded_dir, readonly=True, lock=False)
+            self.lmdb_env = lmdb.open(
+                preloaded_dir, readonly=True, lock=False,
+                create=self.opt.mode != 'eval',
+            )
 
             # HuBERT npy 文件夹路径（通过 aud_feat_path 直接访问 .npy 文件，不用 LMDB）
             pass
@@ -215,12 +249,25 @@ class BeatDataset(Dataset):
             payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")
         expected_id = hashlib.sha256(canonical).hexdigest()
+        layout = manifest.get("gesture_layout")
+        cache_name = str(getattr(self.opt, "beat_cache_name", ""))
+        if cache_name.endswith("_sync_v2"):
+            layout_valid = layout == CANONICAL_SPINE_NECK_141_LAYOUT_ID
+        elif cache_name.endswith("_sync_v1"):
+            layout_valid = layout in (None, SYNC_V1_LAYOUT_ID)
+        else:
+            layout_valid = layout in (
+                None,
+                SYNC_V1_LAYOUT_ID,
+                CANONICAL_SPINE_NECK_141_LAYOUT_ID,
+            )
         return (
             manifest.get("temporal_alignment_version") == TEMPORAL_ALIGNMENT_VERSION
             and manifest.get("target_pose_fps") == ALIGNED_POSE_FPS
             and manifest.get("target_facial_fps") == ALIGNED_FACIAL_FPS
             and manifest.get("audio_sample_rate") == self.audio_fps
             and manifest.get("target_pose_fps") == self.pose_fps
+            and layout_valid
             and isinstance(manifest.get("clip_count"), int)
             and manifest.get("clip_count") > 0
             and isinstance(manifest_id, str)
@@ -235,11 +282,42 @@ class BeatDataset(Dataset):
             "BEAT source data has no valid 15 FPS cross-modal timeline manifest. "
             "The legacy cache paired 120 FPS BVH and 60 FPS facial frames with "
             "15 FPS audio windows. Rebuild source data with preprocess_beat.py "
-            "into a new beat_4english_15_141_sync_v1 cache before building LMDB."
+            "into a versioned aligned cache before building LMDB."
         )
 
 
     def _record_cache_contract(self):
+        self.opt.axis_angle_stats_id = self.axis_angle_stats_id
+        self.opt.axis_angle_convention = (
+            AXIS_ANGLE_CONVENTION if self.axis_angle_stats_id else 'legacy_unverified'
+        )
+        self.opt.facial_stats_id = getattr(self, "facial_stats_id", None)
+        facial_bindings = dict(getattr(self.opt, "facial_cache_bindings", {}))
+        facial_bindings[self.loader_type] = {
+            "facial_stats_id": getattr(self, "facial_stats_id", None),
+            "identity_bound": bool(getattr(self, "facial_cache_identity_bound", False)),
+        }
+        self.opt.facial_cache_bindings = facial_bindings
+        self.opt.facial_cache_identity_bound = all(
+            binding["identity_bound"] for binding in facial_bindings.values()
+        )
+        audio_spec = get_audio_conditioning_spec().to_metadata()
+        # Mel/resizing helpers also support historical 150-frame and full-clip
+        # dataset inputs. Record that support honestly instead of signing 34.
+        if self.loader_type == "test":
+            audio_spec.update(pose_frames="full_source_clip", window_samples="variable",
+                              context="independent_source_clip")
+        else:
+            frames = int(getattr(self, "ori_length", self.pose_length))
+            audio_spec.update(pose_frames=frames, window_samples=frames * self.audio_fps // self.pose_fps)
+        self.opt.audio_conditioning_recipe = "legacy_windowed"
+        self.opt.audio_conditioning_spec = audio_spec
+        audio_bindings = dict(getattr(self.opt, "audio_conditioning_cache_bindings", {}))
+        audio_bindings[self.loader_type] = {
+            "recipe": "legacy_windowed", "runtime_spec": audio_spec,
+            "historical_cache_producer_identity_verified": False,
+        }
+        self.opt.audio_conditioning_cache_bindings = audio_bindings
         if self.motion_cache_id:
             motion_ids = dict(getattr(self.opt, "motion_cache_ids", {}))
             motion_ids[self.loader_type] = self.motion_cache_id
@@ -256,8 +334,10 @@ class BeatDataset(Dataset):
 
     def _motion_manifest_payload(self, sample_count):
         temporal = self.temporal_manifest or {}
-        return {
+        payload = {
             "cache_version": MOTION_CACHE_VERSION,
+            "axis_angle_convention": AXIS_ANGLE_CONVENTION,
+            "axis_angle_stats_id": self.axis_angle_stats_id,
             "sample_count": int(sample_count),
             "split": self.loader_type,
             "pose_length": "full" if self.loader_type == "test" else int(self.pose_length),
@@ -269,7 +349,13 @@ class BeatDataset(Dataset):
             "target_pose_fps": temporal.get("target_pose_fps"),
             "target_facial_fps": temporal.get("target_facial_fps"),
             "audio_sample_rate": temporal.get("audio_sample_rate"),
+            "gesture_layout": temporal.get("gesture_layout"),
         }
+        # Real constructors always validate a facial identity. __new__-based
+        # synthetic contract tests may intentionally omit facial statistics.
+        if getattr(self, "facial_stats_id", None) is not None:
+            payload["facial_stats_id"] = self.facial_stats_id
+        return payload
 
 
     def _write_motion_manifest(self, preloaded_dir, audit=None):
@@ -350,9 +436,20 @@ class BeatDataset(Dataset):
         if os.path.exists(manifest_path):
             with open(manifest_path, "r", encoding="utf-8") as manifest_file:
                 manifest = json.load(manifest_file)
+        self.facial_cache_identity_bound = False
+        if isinstance(manifest, dict) and "facial_stats_id" in manifest:
+            actual_facial_id = getattr(self, "facial_stats_id", None)
+            if not actual_facial_id or manifest["facial_stats_id"] != actual_facial_id:
+                raise RuntimeError(
+                    "Facial cache statistics identity mismatch. Legacy and adoption "
+                    "flags cannot relabel it; rebuild only in a NEW versioned dataset."
+                )
+            self.facial_cache_identity_bound = True
         expected = self._motion_manifest_payload(self.n_samples)
         fields = (
             "cache_version",
+            "axis_angle_convention",
+            "axis_angle_stats_id",
             "sample_count",
             "split",
             "pose_length",
@@ -365,6 +462,8 @@ class BeatDataset(Dataset):
             "target_facial_fps",
             "audio_sample_rate",
         )
+        if self.temporal_manifest.get("gesture_layout") is not None:
+            fields = fields + ("gesture_layout",)
         is_current = (
             self.temporal_alignment_valid
             and
@@ -376,14 +475,38 @@ class BeatDataset(Dataset):
         if is_current:
             self.motion_cache_id = manifest["cache_id"]
             return
+        rotation_matches = (
+            bool(manifest)
+            and manifest.get("cache_version") == MOTION_CACHE_VERSION
+            and manifest.get("axis_angle_convention") == AXIS_ANGLE_CONVENTION
+            and self.axis_angle_stats_id is not None
+            and manifest.get("axis_angle_stats_id") == self.axis_angle_stats_id
+        )
+        if not rotation_matches:
+            if (
+                getattr(self.opt, "allow_legacy_motion_cache", False)
+                and self.opt.mode not in ('train', 'prepare_cache')
+                and not getattr(self.opt, "adopt_motion_cache", False)
+            ):
+                self.motion_cache_legacy = True
+                self.legacy_cache_uses_std_floor = (
+                    bool(manifest) and manifest.get('axis_angle_std_floor') == MOTION_STD_FLOOR
+                )
+                logger.warning("Legacy rotation cache: historical diagnostics only")
+                return
+            raise RuntimeError(
+                "Rotation cache convention/statistics mismatch. Rebuild LMDB in a "
+                "NEW dataset; adoption and legacy-training overrides are forbidden."
+            )
         if getattr(self.opt, "adopt_motion_cache", False):
-            self._require_temporal_alignment()
-            audit = self._audit_motion_cache_for_adoption(preloaded_dir)
-            payload = self._write_motion_manifest(preloaded_dir, audit=audit)
-            self.motion_cache_id = payload["cache_id"]
-            logger.info("Adopted versioned BEAT motion cache: {}", preloaded_dir)
-            return
-        if getattr(self.opt, "allow_legacy_motion_cache", False):
+            raise RuntimeError(
+                'Cache identity mismatch cannot be repaired by adoption: '
+                'finite-value checks do not prove timeline/layout equivalence. Rebuild in a new dataset.'
+            )
+        if (
+            getattr(self.opt, "allow_legacy_motion_cache", False)
+            and self.opt.mode not in ('train', 'prepare_cache')
+        ):
             self.motion_cache_legacy = True
             logger.warning(
                 "Using an unversioned/legacy BEAT motion cache for diagnostics only: {}",
@@ -394,7 +517,7 @@ class BeatDataset(Dataset):
             "BEAT motion cache is legacy or uses incompatible normalization/time alignment. "
             "First rebuild aligned source data with preprocess_beat.py, then rebuild LMDB "
             "with: python runner.py --dataset_name beat "
-            "--beat_cache_name beat_4english_15_141_sync_v1 --n_poses 34 "
+            "--beat_cache_name NEW_VERSIONED_CACHE_NAME --n_poses 34 "
             "--mode prepare_cache --cache_splits "
             f"{self.loader_type} --rebuild_motion_cache"
         )
@@ -403,7 +526,7 @@ class BeatDataset(Dataset):
     def _configure_motion_statistics(self):
         axis_std = (
             self.std_pose_axis_angle
-            if self.motion_cache_legacy
+            if self.motion_cache_legacy and not getattr(self, 'legacy_cache_uses_std_floor', False)
             else np.maximum(self.std_pose_axis_angle, MOTION_STD_FLOOR)
         )
         self.axis_angle_std_for_cache = axis_std
@@ -696,16 +819,16 @@ class BeatDataset(Dataset):
             
             sample_mel_list = []
             for aud, pose in zip(sample_audio_list, sample_pose_list):
-                aud = librosa.resample(aud, orig_sr=16000, target_sr=18000)
-                mel = librosa.feature.melspectrogram(y=aud, sr=18000, hop_length=1200, n_mels=128)
-                mel = mel[..., :pose.shape[0]]
-                mel = np.swapaxes(mel, -1, -2)
+                mel = legacy_mel(aud, pose_frames=pose.shape[0])
                 sample_mel_list.append(mel)
             
             sample_pose_axis_angle_list = []
+            if not sample_pose_list:
+                # A clip/scale may contain no admissible full window.
+                continue
             euler_tensor = torch.from_numpy(np.array(sample_pose_list))
             if len(euler_tensor.shape) == 2:
-                euler_tensor.unsqueeze(0)
+                euler_tensor = euler_tensor.unsqueeze(0)
             euler_tensor = euler_tensor * np.pi / 180.0 # degree to radian
             B, T, C = euler_tensor.shape
             euler_tensor = euler_tensor.reshape(B, T, (C//3), 3)
@@ -743,8 +866,28 @@ class BeatDataset(Dataset):
         std_safe = np.maximum(std_pose, MOTION_STD_FLOOR)
         return (dir_vec - mean_pose) / std_safe 
     
+    def __getstate__(self):
+        # Windows spawns workers: LMDB Environment objects cannot be pickled.
+        state = self.__dict__.copy()
+        state['lmdb_env'] = None
+        state['_lmdb_owner_pid'] = None
+        return state
+
+    def _get_lmdb_env(self):
+        environment = getattr(self, 'lmdb_env', None)
+        owner = getattr(self, '_lmdb_owner_pid', os.getpid())
+        if environment is not None and owner != os.getpid():
+            # Also isolate inherited handles under Linux fork workers.
+            environment.close()
+            environment = None
+        if environment is None:
+            environment = lmdb.open(self._lmdb_path, readonly=True, lock=False, readahead=False)
+            self.lmdb_env = environment
+            self._lmdb_owner_pid = os.getpid()
+        return environment
+
     def __getitem__(self, idx):
-        with self.lmdb_env.begin(write=False) as txn:
+        with self._get_lmdb_env().begin(write=False) as txn:
             key = "{:005}".format(idx).encode("ascii")
             sample = txn.get(key)
             sample = pickle.loads(sample)
@@ -802,7 +945,7 @@ class BeatDataset(Dataset):
 
                 
             if self.opt.use_aud_feat == "interpolate" or self.opt.expAddHubert or self.opt.addHubert:
-                aud_feat = F.interpolate(aud_feat.swapaxes(-1,-2).unsqueeze(0), size=tar_pose.shape[0], mode='linear', align_corners=True).swapaxes(-1,-2).squeeze()
+                aud_feat = resize_hubert_tokens(aud_feat, pose_frames=tar_pose.shape[0])
             
             if self.opt.use_aud_feat:
                 out["aud_feat"] = aud_feat

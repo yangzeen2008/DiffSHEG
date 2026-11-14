@@ -1,0 +1,37 @@
+# 入口迁移修复与完整当前CPU准入正例
+
+日期：2026-10-12；实验：E-237；决策：D-191；记录：R-2026-10-12-080。
+
+在独立新源码和协议中修复E236的夹具验权环境遗漏及reader历史范围硬编码。完整54项主检查和独立12项IO检查各从头执行一次，均全部通过、0失败/错误/跳过；原始named日志、CASE_FACTS及唯一Ran/OK终点齐全。主组47.905秒、IO组62.670秒，包含实际暂存及最后回读的运行观察121.6006929秒。保存[实际结果](../../logs/e237_native_entry_wiring_cpu_r2_20261012/actual_outcome_v1.json)、[主原件](../../logs/e237_native_entry_wiring_cpu_r2_20261012/controls_stderr_v1.txt)和[IO原件](../../logs/e237_native_entry_wiring_cpu_r2_20261012/producer_io_stderr_v1.txt)，状态PASS_CURRENT_NATIVE_ENTRY_WIRING_CPU_ONLY。旧E236的46PASS/8ERROR及IO7PASS/5ERROR与closed20/R079保持；没有拼接旧通过项或在旧namespace重跑。
+
+## 有限修复与当前代际
+
+新增18源：九个当前角色为bootstrap/parent/worker/admission/monitor/target/outer19、backend20、loader21，另有STOP5、gate2、compiler9、reader7、producer5、main checks4、IO checks5、CPUdriver2及preservation scope1。除必要版本、目录和源码指针外，保留原owned/custody/guard等算法与预算。STOP5另外将原停止身份判据中的parent17 argv指针修为当前parent19；旧STOP4冻结，当前没有新增物理STOP执行证据。
+
+current_guard只在隔离AST夹具环境提供独立sys.modules字典、真实ModuleType的脚本周期验权叶、sentinel令牌、GATE_MODULE/types/_BOOT依赖；不更改实际sys.modules或真实私有registry，不修改生产_check或让真实gate接受CPU令牌。原八项报错控制在本轮到达预定分支，保持原采样/STOP/计时顺序、返回值和异常首因。真实gate2的周期检查实际拒绝None与CPU fixture token；实际角色入口的缺失/伪造/角色错配和旧ACT=true绕过负例均保留。当前运行权限仍未签发。
+
+reader7保留原raw指针、正式正文、文档、排序唯一及五字段身份检查，另调用纯scope1验证器。当前历史范围由绑定的E236原baseline、前轮source snapshots、closed20原件与不可变R079逐路径并集合推导；重叠raw与身份必须完全相同。当前协议嵌入前轮final/baseline原字节及原件快照，严格核对raw SHA、当前完整manifest、声明数量/字节数、正式正文和前轮八文档的原顺序/内容。历史Windows绝对路径保持原字符串，仅前代已绑定行可保留；新source/artifact/record仍限相对规范路径。历史数量不受选源128上限约束，1164是推导结果，没有以新常数替换旧960。
+
+## 当前CPU证据及实际暂存
+
+54项分类仍为contract10、raw8、cap8、guard10、cleanup8、entry6、activation4。cap/entry/activation负例调用当前canonical入口和私有类型；guard/cleanup使用当前AST或控制流配脚本资源、时钟、周期验权叶和ledger。它们没有新物理进程回收或真实模型保护正例。关闭后forward/platform回执分类仍为脚本元数据正负例，两个unsupported条目取历史E235原件；没有本轮Torch或forward body执行。
+
+IO12为capture6、builder3、stage3，使用注入provider或publication mock。既有builder案例增加12种保全负例：数量、manifest、前轮raw、原件遗漏、record身份、前轮final指针、额外当前行、文档换序、历史绝对路径身份、physical/native标志整数0别名及未登记Windows路径扩张。全部先重绑模拟protocol/marker/peer/receipt/baseline原件关系，逐项包裹真实scope验证器、确认调用一次并保存实际异常类型/消息，避免把前置拒绝当作目标分支证据；正例逐行保持原历史绝对路径与身份。
+
+两组PASS后，driver另外调用未注入provider的producer5.stage_protocol一次。实际[暂存摘要](../../logs/e237_native_entry_wiring_cpu_r2_20261012/stage_summary_v1.json)与[staged协议](../../logs/e237_native_entry_wiring_cpu_r2_20261012/staged_native_protocol_v1.json)保存：bootstrap_load、worker_registration、outer_sources、outer_run四个当前reader元数据函数均实际回读原件并返回CURRENT_READER_METADATA_VALID_STAGED；完整当前54项proof与derived scope1164核验为true。该默认暂存单列，不并入54/12案例数，stage marker只消费一次。
+
+实际staged保存producer_inputs_synthetic=false、activation_pending=true；runtime profile仍声明fixture_only=true、execution_ready=false，actor_loader_compatible=false。四reader的native_execution_authorized、can_launch、resource_ready、physical_inputs_observed、native_configuration_fresh_verified均false。六项原生输入声明齐全不等于实测就绪；剩余新鲜运行时/debug配置、闭合shell及stdlib绑定、NVML文件身份与实际设备查询/关闭、外部材料及raw再核、Windows DLL/ABI检查仍待。真实角色进程、原生许可发行、模型初始化和完整live调用图均未发生。
+
+## 保全、预算与科学边界
+
+80份冻结源码共1,951,078字节，compiler静态合同为其中76份，不宣称完整OS/DLL依赖闭包。H1164共50,973,439字节，完整保留E236的17新增源、closed20和R079；当前与历史raw/SHA/五字段身份运行前后不变。scope manifest为b0ed3fb6c73ec9db143d69fefae29a1285e238d7a606947b864510bae158e9f7。准备阶段默认REAL_DEFAULT_IO另回读runtime8、stdlib shell源码及NVML文件字节但不加载DLL；材料16项stat-only，未读checkpoint或解码数组。
+
+原owner900/diagnostic240/outer270/cleanup2秒、source128/单项1MiB/总16MiB、output32MiB加1MiB保留和原生角色上限3不变。CPU180秒仅同步边界观察，非OS硬超时；准备捕获到材料回执窗口与运行两组控制到最终回读窗口分开。E229、E236、E237三个预留native目录均缺失；本轮Torch导入、原生进程/Job、GPU查询、模型调用、更新、权重payload和sealed输出读取均0。
+
+原件绑定：protocol816,243字节/SHAa5a4f8d2626363860ca31ea5aa0f64bce6d157abb7f988439bb0d6632c6d7baf；actual26,018字节/SHA076833ab46b2be0a98939dcc0f3fcb8b0469e7dbb798de261357996b165df233；主receipt68,549字节/SHAbdb72c2b832b91ecf7553fbe0c94a83d5c8f1872ca7442592b91ba82ec0e1af7；IO receipt11,297字节/SHA93cf06f23de1638eb648aeb2bbd9a7f573f980b519a402249cdafd706cf289c1；staged206,183字节/SHA1b11c91288800a2f2ca7ba0607bba3d23f879a43b7974e28430c88b52ff82086。独立[源码复核](../../logs/e237_native_entry_wiring_cpu_r2_20261012/source_peer_review_v1.json)和[实际复核](../../logs/e237_native_entry_wiring_cpu_r2_20261012/actual_independent_review_v1.json)单独保存，不重跑控制。
+
+本轮为同权重、同音频25/50步成本比较补齐当前CPU准入及四读取端的实际metadata闭环，解决上轮执行前故障；没有新增质量、加速比或梯度科学结果。正式正文仍88,504字节/SHA35f5e0aa4233a2fb225256a0556f4e19e29c68705f6bc8b5a210fdc87112e17a；quality NOT_EVALUATED、formal NOT_SET、完整梯度0/2、训练NO_GO。
+
+下一步在原预算内完成当前原生环境的新鲜物理预检与零forward模型初始化，核真实令牌签发/消费、三角色生命周期、关闭后保护恢复及所属资源停止。当前gate2须绑定本轮完成归档再进入显式初始化范围；CPU metadata PASS本身不签发运行许可，不自动提升为GPU/采样/训练准入。完整50步reference、25/50 GPU成本和两组完整梯度仍待。
+
+工作台update/status/check --strict各执行一次，退出码0/0/1，三份stdout/stderr原字节及SHA完整保存于[工作台回执](../../logs/e237_native_entry_wiring_cpu_r2_20261012/workbench_check_v1.json)，三份stderr均空。27开放/217完成、扫描299份Markdown、正文标记0、断链0；strict仅列正文缺致谢及27开放任务。生成器源码保持，总览首条按本轮CPU正例校正，八份文档当前raw另行绑定。本轮命令输出在后续文档处理前已保存；旧E236包装器失败及未知旧输出不补写、不重跑。

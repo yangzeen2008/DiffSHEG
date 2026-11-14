@@ -1,5 +1,11 @@
 # DiffSHEG Flow Matching 实验结果
 
+> **最新有限学习结果（2026-10-14 E290）**：重建型rollout两更新完成，接近原loss基线但仍有34/57回归，候选停止；全8组的强活动压缩在此重建组未同量级出现。详见[真实消融结果](../paper-workbench/records/2026-10-14-reconstruction-rollout-ablation-result.md)与[独立阶段性论文修订稿](thesis_draft_2026-10-14_rollout_ablation.md)。历史控制、一片一seed/重叠单位/2步不替代正式主比较；以下历史表不与本次混算。
+
+> **当前开发结果（2026-10-14）**：两组各2次实际更新已完成，附加完整滚动监督改善部分pose/jerk误差，但伴随右臂与活动/表情回归，候选停止。自身动态复算与[论文转写稿](../paper-workbench/records/2026-10-14-rollout-learning-tradeoff-and-paper-transfer.md)单列为一个已见片/一个seed的局部负结果；[实际更新原记录](../paper-workbench/records/2026-10-14-four-update-local-rollout-paired-trial.md)。以下五月历史数字保持原口径，不与本次拼入正式主表。
+
+> **历史实验汇总，尚非当前论文定稿表**：以下2026-05数值的原始检查点、评估器、关节布局、逐clip聚合和计时脚本尚未与当前v5口径完整绑定。当前手势PCK为SO(3)测地角阈值0.5 rad、v5训练`no_fgd=true`，不能直接拿旧PCK/FGD/FPS与v5训练内或滚动纯输出互比。逐项限制见[指标口径审计](../paper-workbench/records/2026-09-25-metric-definition-and-claim-boundary.md)。保留以下原记录供追溯，不视为新验证。
+
 > 更新时间: 2026-05-06
 > 服务器: SeetaCloud RTX 4090 48G
 > 数据集: BEAT val set
@@ -358,6 +364,8 @@ FM 在仅 1 步积分即可产生语义正确的手势（方向、节奏与音�
 
 ## 七、6D 旋转表示消融 (FM + 6D Rotation)
 
+> **R-079历史口径警示**：本节保留2026-05原始叙述，**不是已复核的论文6D消融结果**。本地`beat_FM_6d`仅见内部`ep=99`的最佳权重，`6D_v1/v2`最佳权重内部为`ep=609/624`；现存`opt.txt`是后续测试模式，不能绑定旧训练配置。下方`91%/90%`、`.074/.087`与第十节`16.13%/.6663`来自不同历史口径，FGD评估器/epoch/输出未追回，不得择优拼表或下“固有模式坍塌”结论。见[检查点与指标审计](../paper-workbench/records/2026-09-25-legacy-6d-ablation-admission-audit.md)。
+
 > 训练时间: 2026-04-30 21:44 → 2026-05-01 10:06 (12.4 小时)
 > 表示: 6D rotation (282维, 47关节×6), Ortho Loss weight=0.01
 
@@ -499,6 +507,8 @@ if opt.hidden_size_override > 0:
 
 ## 十、500 Epochs 统一消融与表示对比实验（修复版）
 
+> **R-079入正文限制**：本节`FM_6d Epoch 500`数值暂无对应的本地权重/原日志绑定；图脚本是这些数字的硬编码派生，并非独立测量。与五月6D v1/v2及当前v5-A不能直接合并。当前实现允许在相同数据/评估器下比较轴角与6D的局部SO(3)旋转PCK/MSE，但不能把旧归一化特征PCK或未绑定FGD解释成这种同口径结果。[详细审计](../paper-workbench/records/2026-09-25-legacy-6d-ablation-admission-audit.md)。
+
 > 更新时间: 2026-06-14  
 > 评测环境: SeetaCloud RTX 4090 48G  
 > 评测空间: 统一采用**归一化轴角空间 (Normalized Axis-Angle Space)** 评估（距离阈值 $< 0.5$），排除表示差异对指标的干扰。
@@ -545,4 +555,3 @@ if opt.hidden_size_override > 0:
 - [x] ~~1-Step 深度分析 + 后处理方案对比~~ (已完成 5/6)
 - [x] ~~BVH 对比视频渲染~~ (已完成 5/6)
 - [ ] 绘制最终论文图表
-

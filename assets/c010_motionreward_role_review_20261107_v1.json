@@ -1,0 +1,93 @@
+{
+  "schema": "c010_single_new_signal_role_review_v1",
+  "repository": "Xiaofeng-Tan/MotionRFT",
+  "commit": "84543efec6bf8c0d819bfa75665f5c820c35daae",
+  "source_access": "Official GitHub connector GET only; no installation or model execution",
+  "files": [
+    {
+      "path": "README.md",
+      "blob_sha": "4b450e4f5d35a16766dfc620622cac22e25aa2a6",
+      "bytes": 33060,
+      "url": "https://github.com/Xiaofeng-Tan/MotionRFT/blob/84543efec6bf8c0d819bfa75665f5c820c35daae/README.md",
+      "tree_blob_matches": true
+    },
+    {
+      "path": "motionreward/models/multi_repr_retrieval.py",
+      "blob_sha": "ff75c6a32e7801abaaa9de60e8ff18f2fa94b0a8",
+      "bytes": 19499,
+      "url": "https://github.com/Xiaofeng-Tan/MotionRFT/blob/84543efec6bf8c0d819bfa75665f5c820c35daae/motionreward/models/multi_repr_retrieval.py",
+      "tree_blob_matches": true
+    },
+    {
+      "path": "motionreward/models/projections.py",
+      "blob_sha": "1afc8384e0ff8b6408a4a3364f2ed57c5ec4b33a",
+      "bytes": 4631,
+      "url": "https://github.com/Xiaofeng-Tan/MotionRFT/blob/84543efec6bf8c0d819bfa75665f5c820c35daae/motionreward/models/projections.py",
+      "tree_blob_matches": true
+    },
+    {
+      "path": "scripts/visualize_135.py",
+      "blob_sha": "f7ee65fee9dc7cbc12973f3f33b4273b026d4fe9",
+      "bytes": 11107,
+      "url": "https://github.com/Xiaofeng-Tan/MotionRFT/blob/84543efec6bf8c0d819bfa75665f5c820c35daae/scripts/visualize_135.py",
+      "tree_blob_matches": true
+    },
+    {
+      "path": "RFT_HY/hymotion/utils/smplh2woodfbx.py",
+      "blob_sha": "1d027f1ff3640a3eaee52997a56c2e3a8df9a61e",
+      "bytes": 23319,
+      "url": "https://github.com/Xiaofeng-Tan/MotionRFT/blob/84543efec6bf8c0d819bfa75665f5c820c35daae/RFT_HY/hymotion/utils/smplh2woodfbx.py",
+      "tree_blob_matches": true
+    }
+  ],
+  "observed_lines": {
+    "README.md": [
+      105,
+      336,
+      338,
+      340,
+      348,
+      349,
+      350
+    ],
+    "motionreward/models/multi_repr_retrieval.py": [
+      73,
+      77,
+      81,
+      325,
+      329,
+      331,
+      344
+    ],
+    "motionreward/models/projections.py": [
+      47,
+      78,
+      82,
+      104,
+      107,
+      108
+    ],
+    "scripts/visualize_135.py": [
+      66,
+      122,
+      126
+    ],
+    "RFT_HY/hymotion/utils/smplh2woodfbx.py": [
+      24,
+      25,
+      26
+    ]
+  },
+  "decisions": {
+    "actual_motion_input": true,
+    "checkpoint_links_declared_in_official_README": true,
+    "checkpoint_file_download_or_load": false,
+    "native_quality_evaluated": false,
+    "complete_hand_face_correction_role": "NO_GO_AS_PRESENTLY_ADVERTISED",
+    "body_only_auxiliary_role": "NOT_EVALUATED_NOT_QUEUED",
+    "unadvertised_201_branch": "Present in source; no release/config/native behavior validation; documentation alone not used to claim a usable alternative",
+    "claim_boundary": "Input coverage inference under standard body22 mapping; not an empirical failure score and not a proof no augmented representation could work"
+  },
+  "structural_reason": "For standard body22/135 projection, individual fingers starting at joint22 are omitted. A finger-only change preserving body and wrist maps to the same input; with fixed evaluator randomness its score cannot distinguish it. The same-score distribution statement also applies if the evaluator samples latent noise.",
+  "no_external_training_download_or_deployment": true
+}

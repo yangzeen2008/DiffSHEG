@@ -26,6 +26,9 @@ bvh_output/**/*.bvh
 bvh_output/**/*.wav
 bvh_output/**/*.npy
 bvh_output/**/*.npz
+# Regenerable per-frame render buffers; retain labeled review stills/reports.
+bvh_output/root_motion_validation/lookahead4_visual/*/frames/
+bvh_output/root_motion_validation/principal_v4/visual/*/frames/
 
 motion_ae_fid/logs
 test.sh
@@ -35,6 +38,15 @@ videos
 rebuttal
 
 test*
+# Keep the regression package visible despite the legacy test* rule.
+!/tests/
+!/tests/**/
+!/tests/**/*.py
+!/tests/**/*.md
+
+# Local environment and preserved download payloads.
+/.venv/
+/archives/downloads/
 
 ## BEAT_ori
 0_BEAT_ori/outputs/*

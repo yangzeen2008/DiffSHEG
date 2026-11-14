@@ -1,0 +1,87 @@
+# coding: utf-8
+"""Independently inspect genuine starting state and journal; do not run a solver."""
+from pathlib import Path
+import ast,json,math,subprocess,sys,time
+ROOT=Path(__file__).absolute().parents[1];sys.path.insert(0,str(ROOT))
+from assets import prepare_e449_phase83_precision_v1 as p
+from assets.finalize_e400_composite_output_v1 import arrays
+from assets.finalize_e431_screen23_v1 import closed
+c=p.c;SOURCE='assets/finalize_e449_phase83_precision_v1.py'
+
+def main():
+    c.framework_free();began=time.monotonic();plan=p.load('CPU_plan_v1.json');r=p.load('preflight_CPU_review_v1.json');out=p.load('preflight_CPU_outcome_v1.json');scope=p.read(p.SCOPE)
+    c.require(r['status']=='PASS_E449_REAL83_START_PREFLIGHT_NO_OPTIMIZER' and out['status']=='PASS_E449_CPU_AND_RESOURCES_CLOSED' and out['errors']==[],'Actual83 preparation completed')
+    c.require(r['CPU_seconds']<180 and out['parent_seconds']<210 and r['CPU_peak_RSS_bytes']<2<<30,'Preparation resource limits respected')
+    for key in ['solver_calls','new_coefficients','new_proxy_points','new_parameter_points','new_Gram_constructions','new_GPU_calls','new_AD_calls','new_updates']:c.require(r[key]==0,'No optimizer/new coefficient or physical experiment during preparation')
+    c.require(r['parameter_map_open_attempts']==[] and r['starting_existing_point_evaluations']==r['model_callback_evaluations']==1,'Exactly one genuine existing-point callback')
+    exited=closed(out['owned_cleanup']);c.require(exited,'Original worker gone, Job/process handles physically closed')
+    for row in plan['inputs']+plan['sources']+plan['protected']:c.verify(row)
+    for key in ['durable_checkpoint_binding','durable_trace_binding','callbacks_reference_binding','exact_review_binding']:
+        b=r[key];c.require(c.snapshot(b['path'])['binding']==b,'Actual preflight/reference artifact digest')
+    point=p.selected_start(scope);checkpoint=p.read(r['durable_checkpoint_binding']['path']);trace_bytes=(ROOT/r['durable_trace_binding']['path']).read_bytes();lines=trace_bytes.splitlines();entry=checkpoint['record']
+    c.require(len(lines)==1 and json.loads(lines[0])==entry and checkpoint['trace_end']==len(trace_bytes) and checkpoint['trace_file']=='preflight_solver_trace_v1.jsonl','Checkpoint matches exactly one durable initial-state trace line')
+    c.require(entry['kind']=='initial' and entry['sequence']==1 and entry['evaluations']==entry['accepted_iterations']==0 and entry['z']==point['z'],'Genuine original seed only; no fictitious iteration or trial records')
+    c.require(r['real_expired_timer_gate_exercised'] and not r['optimizer_interruption_runtime_exercised'] and r['preflight_exact_review_reused'],'Expired entry gate/recovery tested; no actual optimization/interruption claimed')
+    raw=arrays(r['callbacks_reference_binding']['path']);slack=raw['constraint_slacks'][1];jac=raw['constraint_Jacobian'][1];gradient=raw['feasibility_gradient'][1];neg=[min(float(v),0.) for v in slack];phi=.5*math.fsum(v*v for v in neg);u=2.**-53;k=2*11977+8;gamma=2*k*u/(1-k*u)
+    c.require(len(slack)==11977 and len(jac)==11977*23 and abs(phi-r['starting_Phi'])<=gamma*phi+8*math.ulp(phi),'Independent full11977-slack Phase-I objective reduction, numerical consistency only')
+    components=[]
+    for j in range(23):
+        products=[v*float(jac[i*23+j]) for i,v in enumerate(neg) if v];want=math.fsum(products);limit=gamma*math.fsum(abs(v) for v in products)+8*math.ulp(want)
+        c.require(abs(want-r['starting_gradient'][j])<=limit and float(gradient[j])==r['starting_gradient'][j]==entry['gradient'][j],'All23 actual Phase-I gradients independently reduced')
+        components.append(dict(direction_index=j,independent_gradient=want,callback_gradient=r['starting_gradient'][j],numeric_reduction_bound=limit))
+    c.require(entry['Phi']==r['starting_Phi'] and entry['scaled_Linf']==r['starting_scaled_Linf'] and entry['numeric_failed_slacks']==2 and len(entry['OR_records'])==7 and sum(v['candidate_count'] for v in entry['OR_records'])==13680,'True initial state and all original OR alternatives journaled')
+    exact=p.read(r['exact_review_binding']['path']);c.require(exact['coefficients']==point['coefficients'] and exact['modeled_squared_rows']==83 and exact['unknown_squared_curvature_rows']==2842 and exact['raw_face_affine_rows']==3060 and exact['scientific_tolerance']==0 and len(exact['violations'])==2 and not exact['exact_mixed_surrogate_passed'],'Existing independently verified exact rejection reused without relaxing gates')
+    c.require({v['original_side_index'] for v in exact['violations']}=={98,8627},'Two genuine remaining exact debts retained')
+    independent_prior=p.read(scope['independent_selected_review_binding']['path']);c.require(independent_prior['status']=='PASS_E448_SELECTED83_CHECKPOINT_INDEPENDENT_EXACT_REVIEW' and independent_prior['exact_side_checks']==11970 and independent_prior['native_surrogate_checks']==173 and independent_prior['canonical_checks']==42 and independent_prior['floor_checks']==1440 and independent_prior['OR_alternatives']==13680,'Cached exact review remains bound to prior complete independent acceptance check')
+    c.require(r['fixed_point_factor_derivative_checks']==1909,'All1909 genuine selected-point factor derivatives checked against independent prior readback')
+    baseline=p.read('logs/e447_phase83_feasibility_preparation_20261019/CPU_plan_v1.json')['solver_options'];options=plan['solver_options'];c.require({k for k in baseline if baseline[k]!=options[k]}=={'ftol'} and options['ftol']==0. and options['gtol']==1e-12,'Only solver option change is ftol0; all other options identical')
+    compatibility=p.load('ftol_zero_source_compatibility_v1.json');c.require(compatibility['new_ftol']==compatibility['derived_factr']==0. and compatibility['actual_optimizer_compatibility_not_runtime_exercised'] and compatibility['exact_floating_stagnation_may_still_stop'],'Source compatibility evidence is not runtime optimizer acceptance')
+    c.require(c.snapshot(compatibility['installed_wrapper_binding']['path'])['binding']==compatibility['installed_wrapper_binding'],'Installed wrapper digest unchanged')
+    helper=ast.parse((ROOT/p.HELPER).read_bytes());driver=ast.parse((ROOT/p.SOURCE).read_bytes());solve=next(n for n in helper.body if isinstance(n,ast.FunctionDef) and n.name=='solve_once')
+    calls=[n for n in ast.walk(helper) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='minimize'];c.require(len(calls)==1,'Exactly one installed future optimizer call site')
+    kw={v.arg:v.value for v in calls[0].keywords};c.require(kw['jac'].value is True and kw['method'].value=='L-BFGS-B' and kw['bounds'].value is None,'One explicit-gradient method and no radius/box')
+    handlers=[n for n in ast.walk(solve) if isinstance(n,ast.ExceptHandler)];c.require(len(handlers)==1 and isinstance(handlers[0].type,ast.Name) and handlers[0].type.id=='SoftDeadline','Only dedicated deadline becomes retained-point outcome; other failures remain STOP')
+    worker=next(n for n in driver.body if isinstance(n,ast.FunctionDef) and n.name=='worker')
+    def solve_calls(node):return [n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='solve_once']
+    actual_guards=[n for n in ast.walk(worker) if isinstance(n,ast.If) and isinstance(n.test,ast.Name) and n.test.id=='actual']
+    c.require(len(solve_calls(worker))==sum(len(solve_calls(n)) for n in actual_guards)==1 and not any(f.name.startswith('actual_') for f in p.OUT.iterdir()),'Optimizer exclusively in actual branch; this phase did not enter it')
+    journal=next(n for n in helper.body if isinstance(n,ast.ClassDef) and n.name=='AcceptedJournal');record=next(n for n in journal.body if isinstance(n,ast.FunctionDef) and n.name=='record');replacements=[n for n in ast.walk(record) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='replace'];c.require(len(replacements)==1,'One atomic accepted-checkpoint update path')
+    c.require(plan['solver_seconds']==600 and plan['future_worker_seconds']==780 and plan['future_parent_seconds']==840 and plan['review_reserve_seconds']==120 and plan['future_worker_seconds']>plan['solver_seconds']+plan['review_reserve_seconds'],'Realistic frozen solver and reserved-review budgets')
+    c.require(plan['maximum_solver_calls']==1 and plan['preflight_solver_calls']==0 and plan['automatic_retries']==0 and not plan['automatic_future_solve'] and plan['scientific_tolerance']==0,'Single future run, no automatic retry/batch or scientific tolerance')
+    independent=p.save('independent_preparation_review_v1.json',dict(status='PASS_E44983_START_STATE_JOURNAL_AND_DEADLINE_ENTRY_GATE',source_binding=c.snapshot(SOURCE)['binding'],independent_Phi=phi,all23_gradient_checks=components,original_stored_z_exactly_preserved=True,real_initial_checkpoint_durable_trace_match=True,expired_timer_entry_gate_tested=True,actual_optimizer_call_count=0,optimizer_interruption_runtime_exercised=False,accepted_iteration_callback_not_runtime_exercised=True,zero_second_gate_is_not600sec_end_to_end_test=True,exact_review_reused_by_verified_binding=True,original_worker_exit=exited,CPU_seconds=time.monotonic()-began,new_coefficients=0,new_proxy_points=0,new_parameter_points=0,new_Gram_constructions=0,new_GPU_calls=0,new_AD_calls=0))
+    ready=p.save('startup_acceptance_v1.json',dict(status='PASS_E449_ONE83_PHASE_I_EXECUTOR_PREPARED_NO_SOLVE',plan_binding=c.snapshot(p.NS+'/CPU_plan_v1.json')['binding'],preflight_review_binding=c.snapshot(p.NS+'/preflight_CPU_review_v1.json')['binding'],preflight_outcome_binding=c.snapshot(p.NS+'/preflight_CPU_outcome_v1.json')['binding'],independent_review_binding=independent,solver_calls=0,actual_optimizer_and_interruption_not_exercised=True,exact_rejection_preserved=True))
+    compatibility_binding=c.snapshot(p.NS+'/ftol_zero_source_compatibility_v1.json')['binding']
+    future=p.save('next_one_CPU83_precision_execution_scope_v1.json',dict(status='PREPARED_ONE_CPU83_FTOL0_PRECISION_EXPERIMENT_NOT_STARTED',startup_acceptance_binding=ready,CPU_plan_binding=c.snapshot(p.NS+'/CPU_plan_v1.json')['binding'],source_compatibility_binding=compatibility_binding,scope='Run exactly ONE new named CPU83-factor precision experiment from E447 last accepted checkpoint173, not a silent retry or modification of completed E447. L-BFGS-B uses ftol=0; all other options identical (gtol1e-12,maxiter500,maxfun3000,maxcor10,maxls30), same83-factor model/original E431 binary coefficient unit/original primitive and OR scales. Minimize squared negative part of ALL11977 slacks with analytic gradient; coefficient distance diagnostic only. Preserve all11970 original sides/native173/canonical42/floor1440/7OR13680 and zero scientific tolerance, including retained velocity target; no two-side-only objective, bound deletion, clipping or objective/row reweighting. Installed wrapper and official1.13.1 Fortran source compatibility for factr0 were reviewed, but no ftol0 optimizer run has yet occurred. Exact floating stagnation, numerical success or gradient threshold still cannot grant exact/physical admission; positive minimum is not infeasibility. One solver600sec soft budget,780sec worker with120sec exact review reserve,840sec parent,2GiB memory; real journal/fsync/atomic accepted checkpoint and dedicated soft exit reused unchanged. Seed current starting checkpoint before optimizer; select latest accepted/initial only, never last trial or best-point scan. Complete exact83 review and independently verify trace/checkpoint/selected result/cleanup. Preserve all earlier source/STOP/trace archives. No restart/fallback/initializer/step/radius/margin/witness search, physical output proxy or parameter tensor/real point, new Gram/Hessian, parameter-map, network derivatives/GPU/AD/update/training/holdout, automatic retries or subsequent batches.',solver_seconds=600,worker_seconds=780,parent_seconds=840,review_reserve_seconds=120,CPU_RSS_bytes=2<<30,output_bytes=64<<20,maximum_solver_calls=1,maximum_selected_coefficient_vectors=1,new_proxy_points=0,new_parameter_points=0,new_Gram_constructions=0,new_GPU_calls=0,new_AD_calls=0,new_updates=0,automatic_retries=0,training_authorized=False))
+    source_url=compatibility['official_Fortran_url']
+    lines=['# E449 ftol=0 数值精修执行器准备','',
+        '**执行器与当前存档点预检完成；本轮没有调用优化器，原2侧精确失败仍保持。**','',
+        '- 从E447第173次已接受迭代的所选系数启动。与上轮相比，求解器数值选项仅ftol由1e-15改为0；gtol1e-12、maxiter500、maxfun3000、maxcor10、maxls30保持不变。',
+        '- 原83因子、2842未知曲率平方量、3060原面部仿射量、11977条完整目标余量、显式梯度、二进制单位及行/OR缩放全部保持。不只处理剩余2侧，不改变权重、科学界值或零容差。',
+        '- 本机包装代码将ftol除以机器精度转换为factr，因此ftol0对应factr0；[同版本官方Fortran源码]('+source_url+')第1742行只将负factr判为输入错误。此为源码兼容性核对，尚未执行ftol0优化器。',
+        '- ftol0移除当前正的目标变化门槛；浮点目标完全相同、梯度门槛、步数/求值上限或预算仍可能停止。没有承诺“会得到可行点”，数值成功依然不能替代原精确验收。',
+        '- 当前真实存档点的Phi与23维组合梯度、7组OR状态逐值匹配上一轮实际检查点；1909个因子导数与上一轮独立复核一致。新保存完整函数/梯度数组，再独立归约全部11977余量与23个组合梯度分量。',
+        '- 已接受点日志/原子检查点/真实过期时钟入口复用E447代码，未改写算法回调、模型或原完成运行；新命名空间与单次消费记录隔离。实际ftol0求解及运行中断路径本轮未执行。',
+        '- 复用有摘要绑定且已独立核验的全11970侧、173/42/1440/7OR精确复核：口颌幅度能量上界仍约9.23e-10超额，raw_face/27/11下限仍约3.16e-6不足，仍拒绝。没有放宽界值或重算真实输出。',
+        f'- 本轮CPU{r["CPU_seconds"]:.3f}秒、父监督{out["parent_seconds"]:.3f}秒，原进程/Job/物理句柄关闭。无新求解/系数/代理或参数点/Gram/GPU/AD/训练；真实147/173未重测，论文正文未修改。','',
+        '下一步只运行一次新命名的CPU数值精修实验：求解软预算600秒、worker780秒、父监督840秒，预留120秒精确复核，全部原约束继续强制验收。不自动启动代理、真实网络或后续批次。','']
+    with (p.OUT/'preparation_summary_zh.md').open('x',encoding='utf8') as f:f.write('\n'.join(lines))
+    summary=p.save('execution_summary_20261019_v1.json',dict(status='PASS_E449_FTOL0_PRECISION_EXECUTOR_PREPARED_NO_SOLVE',startup_acceptance_binding=ready,independent_preparation_binding=independent,source_compatibility_binding=compatibility_binding,next_CPU_scope_binding=future,readable_result_binding=c.snapshot(p.NS+'/preparation_summary_zh.md')['binding'],only_numeric_option_change='ftol1e-15_to0',starting_from_completed_E447_selected_checkpoint=True,actual_optimizer_calls=0,ftol0_optimizer_runtime_exercised=False,existing_point_evaluations=1,factor_derivative_checks=1909,exact_failed_sides_preserved=2,exact_review_reused_by_binding=True,new_coefficients=0,new_proxy_points=0,new_parameter_points=0,new_Gram_constructions=0,new_GPU_calls=0,new_AD_calls=0,new_updates=0,original_quality='147/173',real_quality_reevaluated=False,training_authorized=False,paper_files_edited=False))
+    notice='> **2026-10-19 E449数值精修执行器准备完成**：从E447最后所选点启动的新实验仅将ftol1e-15改为0，其他数值选项、83因子/全11977目标及原界值/缩放保持。真实存档点Phi/梯度/OR逐值一致、1909因子导数复核，完整函数数组及23组合梯度独立归约通过；源码兼容性已核对但ftol0优化未运行，浮点停滞仍可能停止。原2侧精确失败及真实147/173未重测状态保持，无新系数/点/GPU/训练、资源闭。下一仅一次CPU精修600秒软预算及精确复核。见[准备与兼容性边界](logs/e449_phase83_precision_preparation_20261019/preparation_summary_zh.md)。'
+    changed=[]
+    for name in ['PROGRESS.md','PAPER_WORKBENCH.md','paper-workbench/tasks.md']:
+        path=ROOT/name;body=path.read_text('utf8');c.require('E449数值精修执行器准备完成' not in body,'Unique delivery');pos=0 if name=='PROGRESS.md' else body.index('\n')+1;local=notice.replace('](logs/','](../logs/') if name.startswith('paper-workbench/') else notice
+        path.write_text(body[:pos]+'\n'+local+'\n\n'+body[pos:],'utf8');changed.append(name)
+    path=ROOT/'paper-workbench/experiments.md';body=path.read_text('utf8');c.require('| E-449 |' not in body,'Unique ledger');pos=body.index('| E-448 |')
+    row='| E-449 | ftol0单次数值精修执行器准备 | 原83因子/11977目标/1909固定点导数/源码兼容性 | 真存档点Phi/梯度/OR一致；本轮没有ftol0优化或新系数 | [准备与证据](../logs/e449_phase83_precision_preparation_20261019/preparation_summary_zh.md) | 浮点停滞仍可停止，原2侧失败保持；真实147/173未重测 | 下一一次CPU数值精修及精确复核，无自动点/GPU/训练 |\n'
+    path.write_text(body[:pos]+row+body[pos:],'utf8');changed.append('paper-workbench/experiments.md');commands=[]
+    for action in ['update','check']:
+        result=subprocess.run([str(ROOT/'.venv/Scripts/python.exe'),'-B','-X','utf8',str(ROOT/'paper-workbench/tools/workbench.py'),action],cwd=ROOT,capture_output=True,text=True,encoding='utf8',timeout=60);c.require(result.returncode==0,'Workbench update/check');commands.append(dict(action=action,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr))
+    c.require('broken links     : 0' in commands[0]['stdout'],'No broken links')
+    diff=subprocess.run(['git','diff','--check','--']+changed+['paper-workbench/DASHBOARD.md'],cwd=ROOT,capture_output=True,text=True,encoding='utf8',timeout=60);c.require(diff.returncode==0,'Scoped whitespace check')
+    for source in [p.SOURCE,p.HELPER,SOURCE]:compile((ROOT/source).read_bytes(),source,'exec')
+    for row in plan['inputs']+plan['sources']+plan['protected']:c.verify(row)
+    c.require(not any(f.name.startswith('actual_') for f in p.OUT.iterdir()),'No automatic ftol0 optimization')
+    receipt=p.save('post_delivery_checks_v1.json',dict(status='PASS_E449_PREPARATION_AND_WORKBENCH_RECORDED',summary_binding=summary,finalizer_binding=c.snapshot(SOURCE)['binding'],workbench_commands=commands,scoped_git_diff_check=dict(returncode=diff.returncode,stdout=diff.stdout,stderr=diff.stderr),operational_bindings=[c.snapshot(n)['binding'] for n in changed+['paper-workbench/DASHBOARD.md']],completed_E447_source_trace_results_old_factors_coefficients_and_manuscripts_unchanged=True,no_optimizer_called=True))
+    c.framework_free();print(json.dumps(dict(status='PASS_E449_PRECISION_PREPARATION_DELIVERED_NO_SOLVE',receipt=receipt,CPU_seconds=r['CPU_seconds'])),flush=True)
+
+if __name__=='__main__':main()

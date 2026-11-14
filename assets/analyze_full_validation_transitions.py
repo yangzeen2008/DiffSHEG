@@ -14,13 +14,19 @@ from scipy.spatial.transform import Rotation
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from datasets.data_tools import joints_list  # noqa: E402
+from datasets.beat_bvh_layout import (  # noqa: E402
+    CANONICAL_SPINE_NECK_141_JOINTS,
+    CANONICAL_SPINE_NECK_141_LAYOUT_ID,
+    SYNC_V1_141_JOINTS,
+    SYNC_V1_LAYOUT_ID,
+)
 
 
-STATS_ROOT = ROOT / "bvh_output" / "aligned_v1_visual" / "stats"
+STATS_ROOT = ROOT / "bvh_output" / "sync_v1_visual" / "stats"
 WINDOW_LENGTH = 34
 OVERLAP = 24
-STRIDE = WINDOW_LENGTH - OVERLAP
+STRIDE = 10
+LOOKAHEAD = 0
 POSE_FPS = 15
 AUDIO_FPS = 16000
 ARM_JOINTS = (
@@ -104,7 +110,9 @@ def chain_slices(pred_root: pathlib.Path, gt_root: pathlib.Path, expected: int):
 
 
 def overlap_rms(previous, current):
-    difference = previous[-OVERLAP:] - current[:OVERLAP]
+    source_end = WINDOW_LENGTH - LOOKAHEAD
+    source_start = source_end - OVERLAP
+    difference = previous[source_start:source_end] - current[:OVERLAP]
     return float(np.sqrt(np.mean(np.square(difference), dtype=np.float64)))
 
 
@@ -113,8 +121,9 @@ def stitch(values, chains):
     boundaries = []
     overlap_errors = []
     for start, end in chains:
-        chain = [values[start]]
-        frame_count = WINDOW_LENGTH
+        commit_end = OVERLAP + STRIDE
+        chain = [values[start, :commit_end]]
+        frame_count = commit_end
         for index in range(start + 1, end):
             error = overlap_rms(values[index - 1], values[index])
             overlap_errors.append(error)
@@ -123,7 +132,7 @@ def stitch(values, chains):
                 "frame": frame_count,
                 "output_window_index": index,
             })
-            chain.append(values[index, OVERLAP:])
+            chain.append(values[index, OVERLAP:commit_end])
             frame_count += STRIDE
         stitched.append(np.concatenate(chain, axis=0))
     return stitched, boundaries, overlap_errors
@@ -512,14 +521,39 @@ def summarize(
 
 
 def main():
+    global OVERLAP, STRIDE, LOOKAHEAD
     parser = argparse.ArgumentParser()
     parser.add_argument("--prediction-root", type=pathlib.Path, required=True)
     parser.add_argument("--ground-truth-root", type=pathlib.Path, required=True)
     parser.add_argument("--blend", type=int, required=True)
     parser.add_argument("--scope", choices=("preflight", "full"), required=True)
+    parser.add_argument(
+        "--stats-root",
+        type=pathlib.Path,
+        default=STATS_ROOT,
+        help="Directory containing the matching bvh_mean.npy and bvh_std.npy",
+    )
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--summary-only", action="store_true")
+    parser.add_argument("--prefix-frames", type=int, default=OVERLAP)
+    parser.add_argument("--commit-frames", type=int, default=STRIDE)
+    parser.add_argument("--lookahead-frames", type=int, default=LOOKAHEAD)
+    parser.add_argument(
+        "--gesture-layout",
+        choices=("sync_v1", "canonical"),
+        default="sync_v1",
+        help="Joint order used by the selected cache.",
+    )
     args = parser.parse_args()
+    OVERLAP = int(args.prefix_frames)
+    STRIDE = int(args.commit_frames)
+    LOOKAHEAD = int(args.lookahead_frames)
+    if min(OVERLAP, STRIDE) <= 0 or LOOKAHEAD < 0:
+        raise ValueError("prefix/commit must be positive and lookahead non-negative")
+    if OVERLAP + STRIDE + LOOKAHEAD != WINDOW_LENGTH:
+        raise ValueError(
+            "prefix_frames + commit_frames + lookahead_frames must equal 34"
+        )
 
     prediction, prediction_names = load_windows(args.prediction_root / "gesture")
     ground_truth, ground_truth_names = load_windows(args.ground_truth_root / "gesture")
@@ -556,22 +590,33 @@ def main():
     gt_expression_stitched, gt_expression_boundaries, gt_expression_overlap = stitch(
         gt_expression, chains
     )
-    mean = np.load(STATS_ROOT / "bvh_mean.npy")
-    std = np.load(STATS_ROOT / "bvh_std.npy")
+    mean = np.load(args.stats_root / "bvh_mean.npy")
+    std = np.load(args.stats_root / "bvh_std.npy")
     if mean.shape != (141,) or std.shape != (141,):
         raise RuntimeError("Unexpected BVH normalization statistics")
 
     pred_rotations = [rotation_matrices(chain, mean, std) for chain in pred_stitched]
     gt_rotations = [rotation_matrices(chain, mean, std) for chain in gt_stitched]
-    joint_names = list(joints_list["spine_neck_141"].keys())
+    if args.gesture_layout == "canonical":
+        joint_names = list(CANONICAL_SPINE_NECK_141_JOINTS)
+        gesture_layout_id = CANONICAL_SPINE_NECK_141_LAYOUT_ID
+    else:
+        joint_names = list(SYNC_V1_141_JOINTS)
+        gesture_layout_id = SYNC_V1_LAYOUT_ID
     if len(joint_names) != 47:
         raise RuntimeError(f"Unexpected joint count {len(joint_names)}")
     report = {
+        "gesture_layout": gesture_layout_id,
         "scope": args.scope,
         "blend": args.blend,
         "window_count": int(len(prediction)),
         "chain_count": int(len(chains)),
         "chain_lengths_windows": [int(end - start) for start, end in chains],
+        "window_protocol": {
+            "prefix_frames": OVERLAP,
+            "commit_frames": STRIDE,
+            "lookahead_frames": LOOKAHEAD,
+        },
         "overlap_rms": {
             "prediction_max": max(pred_overlap, default=0.0),
             "ground_truth_max": max(gt_overlap, default=0.0),

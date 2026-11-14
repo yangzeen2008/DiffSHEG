@@ -61,6 +61,11 @@ class BaseOptions():
         self.parser.add_argument('--use_aud_feat', type=str, default=None, choices=["interpolate", "conv"], help='Audio feature path')
         self.parser.add_argument('--audio_feat', type=str, default='mel', choices=["mel", "mfcc", "raw", "hubert", 'wav2vec2'], help='Audio feature type')
         self.parser.add_argument('--test_audio_path', type=str, default=None, help='test audio file or directory path')
+        self.parser.add_argument('--custom_audio_recipe', choices=('legacy_windowed', 'historical_full_clip'), default='legacy_windowed', help='Shared training-window recipe, or explicitly named historical full-clip diagnostic reproduction')
+        self.parser.add_argument('--deployment_contract', type=str, default=None, help='Checkpoint SHA-bound input contract JSON for custom audio; this is not a quality admission')
+        self.parser.add_argument('--custom_speaker_ids', type=int, nargs='+', default=None, help='Explicit custom-audio speakers, checked against checkpoint coverage evidence')
+        self.parser.add_argument('--custom_hubert_path', type=str, default=None, help='Local HuBERT snapshot directory whose model/config/processor hashes match the input contract')
+        self.parser.add_argument('--custom_bvh_template', type=str, default=None, help='Optional explicit BEAT BVH skeleton/template for custom export; omitted exports arrays/face JSON without reading test motion')
         self.parser.add_argument('--same_overlap_noisy', action="store_true", help='During the outpainting process, use the same overlapping noisyGT')
         self.parser.add_argument('--no_repaint', action="store_true", help='Do not perform repaint during long-form generation')
         
@@ -70,6 +75,12 @@ class BaseOptions():
         self.parser.add_argument('--overlap_len', type=int, default=0, help='Fix the initial N frames for this clip')
         self.parser.add_argument('--auto_overlap', type=parse_bool, default=True, help='Use n_poses - stride when sequential/long-form inference has overlap_len=0')
         self.parser.add_argument('--sequential_test_windows', action='store_true', help='Generate ordered cached test/val windows sequentially and reuse the previous motion tail when their raw audio overlaps')
+        self.parser.add_argument(
+            '--sequential_prefix_source',
+            choices=('predicted', 'ground_truth'),
+            default='predicted',
+            help='Diagnostic source for the known prefix in sequential cached-window inference',
+        )
         self.parser.add_argument('--test_window_ranges', type=str, default=None, help='Bound cached test inference to comma-separated start:count ranges')
         self.parser.add_argument('--test_result_tag', type=str, default=None, help='Safe suffix for a bounded test result directory')
         self.parser.add_argument('--addBlend', type=parse_bool, default=True, help='Blend in the overlapping region at the last two denoise steps')
@@ -147,13 +158,31 @@ class BaseOptions():
         self.parser.add_argument('--vel_loss_weight', type=float, default=100.0, help='Weight for 1st-order velocity loss')
         self.parser.add_argument('--acc_loss_weight', type=float, default=50.0, help='Weight for 2nd-order acceleration loss (0 to disable)')
         self.parser.add_argument('--jerk_loss_weight', type=float, default=0.0, help='Weight for 3rd-order jerk loss (0 to disable)')
+        self.parser.add_argument('--temporal_arm_weight', type=float, default=1.0,
+                                 help='Relative temporal weight for shoulder-arm-hand chains')
+        self.parser.add_argument('--temporal_forearm_weight', type=float, default=1.0,
+                                 help='Relative temporal weight for RArm1/LArm1')
+        self.parser.add_argument('--temporal_free_tail_frames', type=int, default=0,
+                                 help='Trailing training frames aligned with the free inference stride')
+        self.parser.add_argument('--temporal_free_tail_weight', type=float, default=1.0,
+                                 help='Temporal loss multiplier on trailing free-stride frames')
+        self.parser.add_argument('--temporal_boundary_prefix_frames', type=int, default=0,
+                                 help='Known-prefix length used to weight the release boundary during training')
+        self.parser.add_argument('--temporal_boundary_radius', type=int, default=2,
+                                 help='Frames on each side of the known/free boundary receiving extra weight')
+        self.parser.add_argument('--temporal_boundary_weight', type=float, default=1.0,
+                                 help='Temporal loss multiplier around the known/free boundary')
+        self.parser.add_argument('--temporal_tail_loss_weight', type=float, default=0.0,
+                                 help='Weight for worst-case arm-chain angular velocity errors')
+        self.parser.add_argument('--temporal_tail_fraction', type=float, default=0.1,
+                                 help='Fraction of worst arm-chain velocity errors used by the tail loss')
         self.parser.add_argument('--x0_rec_weight', type=float, default=100.0, help='Weight for x0 Huber reconstruction loss')
         self.parser.add_argument('--rot_6d', action='store_true', help='Use 6D rotation representation (282-dim gesture) instead of axis-angle/euler (141-dim)')
         self.parser.add_argument('--ortho_loss_weight', type=float, default=0.01, help='Weight for Gram-Schmidt orthogonalization loss (only active with --rot_6d)')
         self.parser.add_argument('--diversity_loss_weight', type=float, default=0.0, help='Weight for diversity loss (batch pairwise distance, prevents mode collapse)')
         self.parser.add_argument('--hidden_size_override', type=int, default=0, help='Override hidden_size (0=use default 256)')
         self.parser.add_argument('--n_layer_override', type=int, default=0, help='Override n_layer (0=use default 4)')
-        self.parser.add_argument('--expr_weight', type=int, default=1, help='expression weight')
+        self.parser.add_argument('--expr_weight', type=float, default=1.0, help='Non-negative per-channel expression loss multiplier (gesture scale unchanged)')
         self.parser.add_argument('--seed', type=int, default=1234, help='Random seed used by Python, NumPy, and PyTorch')
         self.parser.add_argument('--deterministic', action='store_true', help='Use deterministic cuDNN algorithms (slower, but reproducible)')
         self.parser.add_argument('--rebuild_motion_cache', action='store_true', help='Rebuild the BEAT motion LMDB; use with --mode prepare_cache')

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Small, dependency-free thesis workbench for the DiffSHEG repository."""
 
 from __future__ import annotations
@@ -151,6 +152,13 @@ def collect(config: dict) -> dict:
 
 def dashboard_markdown(config: dict, data: dict) -> str:
     now = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %z")
+    # The ledgers put the current status/decision first. Regeneration must not
+    # replace them with an archived experiment's hard-coded next action.
+    task_text = (ROOT / config['tasks']).read_text(encoding='utf-8')
+    headline = next((line for line in task_text.splitlines() if line.startswith('> **')), '')
+    decision_text = (ROOT / 'paper-workbench/decisions.md').read_text(encoding='utf-8')
+    decision = re.search(r'^## ([^\n]+)\n\s*\n([^\n]+)', decision_text, re.MULTILINE)
+    focus = (decision.group(1) + '。' + decision.group(2)) if decision else '按当前任务看板和决策日志推进。'
     rows: list[str] = []
     for chapter in data["chapters"]:
         rows.append(
@@ -168,14 +176,16 @@ def dashboard_markdown(config: dict, data: dict) -> str:
         warning_lines.append(f"- BibTeX 当前只有 {data['bib_count']} 条记录，尚不足以支撑相关工作章节。")
     if data["broken_links"]:
         warning_lines.append(f"- 扫描到 {len(data['broken_links'])} 个本地断链，请运行 `check` 查看明细。")
-    warning_lines.append("- 1-Step 加速同时出现 `33.3x` 与 `1100x` 两种口径，已在主张台账标为冲突。")
+    warning_lines.append("- 1-Step 旧`33.3x`与`1100x`的算术来源已定位，但负载与原始计时未绑定，暂不作为论文确认加速比。")
 
     chapter_table = "\n".join(rows) if rows else "| 暂无章节 | 0 | 0 | 缺失 |"
     warnings = "\n".join(warning_lines)
     return f"""# 论文动态总览
 
+{headline}
+
 > 自动生成：{now}
-> 生成命令：`.\\.venv\\Scripts\\python.exe paper-workbench\\tools\\workbench.py update`
+> 生成命令：`python paper-workbench/tools/workbench.py update`
 
 ## 总体状态
 
@@ -215,10 +225,10 @@ def dashboard_markdown(config: dict, data: dict) -> str:
 
 ## 推荐推进顺序
 
-1. 冻结实验统计口径，先解决 [C-003](claims.md) 的速度基线冲突。
-2. 补齐参考文献并把绪论中的外部事实逐句绑定到原始来源。
-3. 按“第二章基础 → 第三章方法 → 第四章实验 → 第五章总结”推进正文。
-4. 全文完成后再重写摘要与创新点，避免前后数字漂移。
+1. {focus}
+2. 在共同物理帧和源片统计口径下补正式主比较、受控消融及同条件效率实测；开发诊断保持其适用边界。
+3. 固化本轮代码、配置和检查回执，补齐真实音频部署验证及评估器身份，避免通用 best 分数代替联合质量准入。
+4. 继续补查新、引用与学校格式，最终实验闭环后再定稿摘要与贡献；当前正文缺项见上方。
 """
 
 

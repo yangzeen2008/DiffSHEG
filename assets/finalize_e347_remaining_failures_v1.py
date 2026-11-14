@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*-
+"""Deliver the saved-output diagnosis and a scope-limited missing-derivative plan."""
+from pathlib import Path
+import json,sys
+ROOT=Path(__file__).absolute().parents[1];sys.path.insert(0,str(ROOT))
+from assets import analyze_e347_remaining_failures_v2 as p
+SOURCE='assets/finalize_e347_remaining_failures_v1.py'
+
+def main():
+    p.c.framework_free();plan=p.load('CPU_plan_v1.json');a=p.load('author_review_v1.json');o=p.load('actual_outcome_v1.json')
+    p.c.require(o['status']=='PASS_CPU_REMAINING26_AND_ORIGINAL_HANDLE_CLOSED' and o['original_process_closed'] and not o['errors'],'Actual completed CPU attribution and original handle closed')
+    for x in plan['sources']+plan['protected']+list(plan['inputs'].values()):p.c.verify(x)
+    for binding in a['review_bindings'].values():p.c.require(p.c.snapshot(binding['path'])['binding']==binding,'All actual physical reviews unchanged')
+    component=p.read(a['review_bindings']['remaining25']['path']);right=p.read(a['review_bindings']['right_finger']['path']);comparison=p.read(a['review_bindings']['comparison']['path'])
+    p.c.require(a['component_scalar_checks']==384 and a['support_identity_checks']==128 and a['independent_physical_floor_checks']==1440 and len(component['rows'])==25 and a['remaining25_improved_vs_E342']+a['remaining25_worsened_vs_E342']==25,'Complete independent physical and remaining-failure review')
+    # Preserve the failed attempt, including the original physical records and handle.
+    failed_ns='logs/e347_remaining26_attribution_20261018';failed=p.read(failed_ns+'/actual_outcome_v1.json')
+    p.c.require(failed['status']=='CPU_REMAINING26_STOP' and failed['original_process_closed'] and failed['errors'],'Failed initial attempt retained with original CPU handle closed')
+    failed_records=[]
+    for filename in ('independent384_component_scalars_and128_support_identities_v1.json','remaining25_component_failures_and_support_families_v1.json'):
+        old=p.c.snapshot(failed_ns+'/'+filename)['binding'];new=p.c.snapshot(p.NS+'/'+filename)['binding'];p.c.require(old['sha256']==new['sha256'],'The corrected unpack did not change already completed physical results');failed_records.append(old)
+    old_source=(ROOT/'assets/analyze_e347_remaining_failures_v1.py').read_text('utf8');expected=old_source.replace('analyze_e347_remaining_failures_v1.py','analyze_e347_remaining_failures_v2.py').replace("NS='logs/e347_remaining26_attribution_20261018'","NS='logs/e347_remaining26_attribution_20261018_r2'").replace('amp_signal,unused,unused,unused,unused=physical(np,ROOT,bank,points)','amp_signal,unused,unused,unused=physical(np,ROOT,bank,points)')
+    p.c.require(expected==(ROOT/p.SOURCE).read_text('utf8'),'Only the namespace/source version and one return-value unpack changed')
+    failure_binding=p.save('retained_failed_attempt_and_exact_repair_v1.json',dict(status='INITIAL_UNPACK_FAILURE_RETAINED_CORRECTED_CPU_REVIEW_COMPLETE',failed_outcome_binding=p.c.snapshot(failed_ns+'/actual_outcome_v1.json')['binding'],failed_source_binding=p.c.snapshot('assets/analyze_e347_remaining_failures_v1.py')['binding'],failed_stderr_binding=p.c.snapshot(failed_ns+'/stderr.txt')['binding'],earlier_completed_physical_records=failed_records,corrected_source_binding=p.c.snapshot(p.SOURCE)['binding'],same_completed_physical_records_byte_identical=True,both_original_CPU_handles_closed=True,no_GPU_rerun=True))
+    # Structural derivative expressions cover only the current26 failures.
+    # They are not a proposed launch, minimal AD-call count or full173 protection.
+    requests=[];recoveries=[];families=component['support_families'];identity_roundoff=[]
+    for family in families:
+        kind=family['kind'];group=family['group'];failed_supports=family['failed_supports'];order=('seam','interior') if len(failed_supports)>=2 else tuple(failed_supports)
+        for region in order:requests.append(dict(metric=f'component_mse/{kind}/{region}/{group}',role='same-anchor scalar derivative expression',currently_failed=region in failed_supports))
+        if len(failed_supports)>=2:
+            counts=family['counts'];recoveries.append(dict(metric=f'component_mse/{kind}/full/{group}',terms=[dict(metric=f'component_mse/{kind}/{region}/{group}',weight=counts[region]/counts['full']) for region in ('seam','interior')],gradient_identity_at_common_anchor=True,full_original_quality_cap_retained=True))
+        identity_roundoff.append(dict(kind=kind,group=group,weighted_subregion_cap_minus_full_cap=family['weighted_subregion_caps']-family['full_cap'],strict_float64_comparison=family['full_cap_implied_if_both_subregion_caps_pass'],scope='Native reductions can differ at floating-point precision; keep each original full/seam/interior gate exactly. Do not infer a relaxed cap from these identities.'))
+    requests.append(dict(metric=right['metric'],role='amplitude-energy scalar derivative at the new common anchor',currently_failed=True))
+    p.c.require(len(families)==11 and len(requests)==20,'Current26 failure expressions reduced structurally to20 requested scalars')
+    current=p.read(plan['inputs']['actual_result']['binding']['path']);anchor=next(x for x in current['actual_stage_costs'] if x['point']=='fixed_candidate')
+    needs=p.save('missing_same_anchor_derivative_expressions_CPU_plan_v1.json',dict(status='CPU_DERIVATIVE_REQUIREMENTS_ONLY_NO_GPU_EXECUTOR_OR_AUTHORIZATION',common_anchor='E346 measured fixed candidate, if selected for the next linearization',common_anchor_state_hash=anchor['temporary_point_state_hash'],reconstruction_displacement_binding=current['fixed_candidate_binding'],requests=requests,number_of_requested_scalar_expressions=20,component_family_count=11,existing48_basis_gradients_are_at_theta1_not_this_anchor=True,
+        recovery_expressions=recoveries,full_seam_interior_caps_all_retained=True,cap_identity_numerical_caveats=identity_roundoff,
+        limits=['The20 scalar expressions structurally cover the current26 failed rows; they are not a proven minimum number of VJPs, wall-time estimate or completed gradient collection.','The other147 currently passing metrics remain mandatory. This subset alone does not protect them or certify the full173 acceptance at another point.','Do not mix theta1 covectors with newly measured E346 covectors as if they shared an anchor; any projected Jacobian or augmented Gram needs explicit common-anchor semantics.','A future implementation may collect projected derivatives in the existing fixed directions instead of full156M-coordinate maps; compare compute and export costs before committing to a protocol.','The50% signed-residual innovation assumption was rejected at12/55 rows. Do not fit the new observed deviation and relabel it as an independent validation or future error guarantee.'],
+        next_CPU_scope='Prepare an implementation/cost comparison for same-anchor projected derivatives versus full covectors, including all original quality guards, source binding and an owned stopping budget. Do not launch it or solve a new correction from unmeasured derivatives.',new_GPU_authorized=False,new_VJP_authorized=False,new_QP_solve_authorized=False,new_parameter_export_authorized=False,new_model_point_authorized=False,training_authorized=False))
+    six=[x for x in component['rows'] if x['vs_E342_direction']=='worsened'];summary=dict(a,status='PASS_CPU_REMAINING26_DIAGNOSIS_AND_MISSING_INFORMATION_PLAN',original_CPU_handle_closed=True,parent_seconds=o['whole_seconds'],retained_failed_attempt_binding=failure_binding,missing_same_anchor_derivative_plan_binding=needs,remaining_component_failure_family_count=11,requested_scalar_expressions_for_current26_only=20,remaining25_worsened_metrics=[x['metric'] for x in six],actual_quality_failed_metrics=26,previous_E342_failed_metrics=57,older_E326_failed_metrics=44,
+        interpretation='All26 failures persist from E342, which repaired31 threshold failures without adding any. Among the remaining25 component-MSE rows19 improved and6 worsened vs E342, so threshold-count improvement is not uniform metric improvement. Their11 component/group families have overlapping full/seam/interior support. The only represented amplitude fails because its real positive model innovation is2.083 times the predeclared padding. No new derivative information was obtained; full actual173 quality remains STOP.',
+        next_step='CPU-only compare same-anchor derivative acquisition implementations and costs for the missing constraints, preserving every original guard. Do not rerun the old residual-transfer assumption, launch GPU/VJPs, solve or export a new point, train or write the manuscript automatically.')
+    b=p.save('execution_summary_20261018_v1.json',summary);target=b['path']
+    notice=f'> **2026-10-18 E347剩余26失败CPU归因完成**：384项独立物理MSE标量、128项整段=接缝/内部加权恒等式及1440下界复核通过。25项未进入参数表达的MSE失败归为11个组件/关节族（非独立样本），相比E342有19项改善、6项变差：口部重建2项、左手指姿态3项、全体接缝姿态1项；失败集合仍是旧57项的子集，修复31项且无新增门失败，但不代表所有数值都改善。唯一已约束的右手指0:10幅度，实际模型偏差是预留量{a["right_finger_innovation_to_padding_ratio"]:.3f}倍，原幅度门超出{right["native_excess"]:.9f}，未事后放宽余量。55行中43项在误差带内且通过、11项带外仍通过、1项带外失败，模型失配与质量失败分开。已列出覆盖当前26失败的20个同锚点标量导数表达需求（含支持恒等式恢复，非最少VJP/完整173保护或启动授权），原theta1梯度不能冒充当前E346梯度。初次CPU解包失败保留，修复版前段物理结果逐字节一致，CPU{a["CPU_seconds"]:.3f}秒、两次原CPU句柄关闭，无GPU/新导数/求解/参数导出/训练/论文修改，26失败及质量STOP保持。见[完整归因及缺失信息方案]({target})。'
+    changed=[]
+    for path in ('PROGRESS.md','PAPER_WORKBENCH.md','paper-workbench/tasks.md'):
+        f=ROOT/path;text=f.read_text('utf8');p.c.require('E347剩余26失败CPU归因完成' not in text,'Unique completed analysis');pos=0 if path=='PROGRESS.md' else text.index('\n')+1;local=notice.replace('](logs/','](../logs/') if path.startswith('paper-workbench/') else notice;add='\n'+local+'\n\n'
+        if path.endswith('tasks.md'):add+='- [x] P1 完成剩余26失败的独立384物理量/128支持恒等式/1440下界CPU复核，区分19改善与6变差，量化右手指余量失效并列出同锚点缺失导数；无GPU、求解、新点或训练。\n\n'
+        f.write_text(text[:pos]+add+text[pos:],'utf8');changed.append(path)
+    f=ROOT/'paper-workbench/experiments.md';lines=f.read_text('utf8').splitlines();p.c.require(not any(x.startswith('| E-347 |') for x in lines),'Unique experiment');i=next(i for i,x in enumerate(lines) if x.startswith('|---'));lines.insert(i+1,f'| E-347 | E346剩余26真实失败的CPU物理归因 | 只读4个真实点，384标量/128支持恒等式/1440下界核对 | 25MSE=11支持族，19改善/6变差；右手指实际偏差2.083倍预留量；20个当前失败导数表达需求 | [真实失败解释及同锚点信息缺口](../{target}) | 26仍失败，旧57无新增门失败但有数值退化；原173门保持 | 初次解包失败保留，修复前段物理结果一致，原CPU句柄关闭；无GPU/导数采集/新求解/新点/训练/论文修改 |');f.write_text('\n'.join(lines)+'\n','utf8');changed.append('paper-workbench/experiments.md')
+    for row in plan['protected']:p.c.verify(row)
+    final=p.save('final_delivery_verification_v1.json',dict(status='PASS_REMAINING26_CPU_DIAGNOSIS_DELIVERED',summary_binding=b,missing_derivative_plan_binding=needs,retained_failed_attempt_binding=failure_binding,finalizer_binding=p.c.snapshot(SOURCE)['binding'],operational_bindings=[p.c.snapshot(x)['binding'] for x in changed],protected_bindings=[x['binding'] for x in plan['protected']],original_CPU_handles_closed=True,new_GPU_calls=0,new_QP_solves=0,new_parameter_VJPs=0,new_parameter_points=0,new_updates=0,paper_files_edited=False,quality='LOCAL_REGRESSION_STOP'))
+    print(json.dumps(dict(status=summary['status'],binding=final,CPU_seconds=a['CPU_seconds'],families=11,requested_scalar_expressions=20)),flush=True)
+
+if __name__=='__main__':main()

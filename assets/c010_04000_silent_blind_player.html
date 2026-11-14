@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>静音动作对比</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, "Microsoft YaHei", sans-serif; background: #121416; color: #eef1f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 72rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem); }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.45rem, 3vw, 2rem); }
+    h2 { margin: 0 0 .55rem; font-size: 1.15rem; }
+    p { margin: .3rem 0 .9rem; line-height: 1.55; }
+    .muted, #playback-status { color: #b7c2c8; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.35rem, 2vw, 1rem); }
+    figure { margin: 0; min-width: 0; }
+    figcaption { padding: .3rem 0; text-align: center; font-weight: 650; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #08090a; pointer-events: none; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .75rem 0; }
+    button { min-height: 2.6rem; border: 1px solid #667781; border-radius: .45rem; padding: .5rem .8rem; color: inherit; background: #26343c; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .52; cursor: default; }
+    button.primary { color: #0c1717; background: #9cdfcd; border-color: #9cdfcd; font-weight: 700; }
+    fieldset { min-width: 0; margin: .9rem 0; padding: .65rem .8rem .8rem; border: 1px solid #53636c; border-radius: .45rem; }
+    legend { padding: 0 .3rem; font-weight: 650; }
+    .options { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+    label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; }
+    input { accent-color: #9cdfcd; }
+    textarea { width: 100%; resize: vertical; padding: .45rem .55rem; border: 1px solid #667781; border-radius: .35rem; background: #191d21; color: inherit; font: inherit; }
+    :focus-visible { outline: 2px solid #a9e8d7; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>静音动作对比</h1>
+    <p class="muted">每题同时播放两段 4 秒视频。看完两侧后再回答，视频无声音。</p>
+    <p id="setup-status" role="alert" hidden></p>
+    <section id="trial" aria-labelledby="position" hidden>
+      <h2 id="position" tabindex="-1"></h2>
+      <div class="pair">
+        <figure>
+          <figcaption id="left-caption">左侧</figcaption>
+          <video id="left-video" aria-labelledby="left-caption" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+        </figure>
+        <figure>
+          <figcaption id="right-caption">右侧</figcaption>
+          <video id="right-video" aria-labelledby="right-caption" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+        </figure>
+      </div>
+      <div class="actions">
+        <button id="play" type="button">同步播放</button>
+        <span id="playback-status" role="status" aria-live="polite"></span>
+      </div>
+      <form id="response">
+        <fieldset id="difference-options" disabled>
+          <legend>两侧的动作有可见差异吗？</legend>
+          <div class="options">
+            <label><input type="radio" name="difference" value="same"> 看起来相同</label>
+            <label><input type="radio" name="difference" value="different"> 有差异</label>
+            <label><input type="radio" name="difference" value="uncertain"> 无法判断</label>
+          </div>
+        </fieldset>
+        <fieldset id="naturalness-options" disabled>
+          <legend>哪一侧的整体动作更自然？</legend>
+          <div class="options">
+            <label><input type="radio" name="naturalness" value="left"> 左侧</label>
+            <label><input type="radio" name="naturalness" value="right"> 右侧</label>
+            <label><input type="radio" name="naturalness" value="tie"> 差不多</label>
+            <label><input type="radio" name="naturalness" value="uncertain"> 无法判断</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>播放或显示故障</legend>
+          <label><input id="technical-issue" type="checkbox"> 本题遇到故障</label>
+          <textarea id="technical-notes" aria-label="故障说明" maxlength="300" rows="2" placeholder="可选。例如画面卡住或两侧明显不同步。" disabled></textarea>
+        </fieldset>
+        <div class="actions">
+          <button id="next" class="primary" type="submit" disabled>保存并继续</button>
+          <button id="technical-skip" type="button" disabled>保存技术记录并跳过</button>
+        </div>
+      </form>
+    </section>
+    <section id="finished" aria-labelledby="finish-title" hidden>
+      <h2 id="finish-title" tabindex="-1">答卷已记录</h2>
+      <p>请下载匿名答卷。答卷只保存在这个页面，关闭或刷新页面会清除记录。</p>
+      <button id="download" class="primary" type="button">下载 JSON 答卷</button>
+    </section>
+  </main>
+  <script src="trials.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const CLIP_SECONDS = 4;
+      const MAX_DRIFT_SECONDS = .12;
+      const MAX_ATTEMPT_MS = 8000;
+      const get = id => document.getElementById(id);
+      const manifest = window.C010_TRIALS;
+      const localMedia = /^(?:\.\/)?media\/[A-Za-z0-9_-]+\.(?:mp4|webm)$/i;
+      const validTrial = row => row && typeof row === 'object' &&
+        Object.keys(row).sort().join(',') === 'id,left,right' &&
+        typeof row.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(row.id) &&
+        typeof row.left === 'string' && localMedia.test(row.left) &&
+        typeof row.right === 'string' && localMedia.test(row.right);
+      if (!Array.isArray(manifest) || manifest.length !== 3 ||
+          !manifest.every(validTrial) || new Set(manifest.map(row => row.id)).size !== 3) {
+        get('setup-status').hidden = false;
+        get('setup-status').textContent = '题单无法载入。请完整解压后打开页面，并保留同目录的 trials.js 和 media 文件夹。';
+        return;
+      }
+
+      const videos = [get('left-video'), get('right-video')];
+      const play = get('play');
+      const form = get('response');
+      const status = get('playback-status');
+      const issue = get('technical-issue');
+      const notes = get('technical-notes');
+      const next = get('next');
+      const skip = get('technical-skip');
+      const answers = [];
+      const sessionId = Array.from(crypto.getRandomValues(new Uint8Array(12)),
+        value => value.toString(16).padStart(2, '0')).join('');
+      let index = 0;
+      let current;
+      let attempt = null;
+
+      function choices() {
+        return {
+          difference: form.elements.difference.value || null,
+          naturalness: form.elements.naturalness.value || null
+        };
+      }
+
+      function refresh() {
+        const loaded = videos.every(video => video.readyState >= 2);
+        const answered = choices();
+        const canRate = current.completed > 0;
+        const hasIssue = issue.checked || current.events.size > 0;
+        const busy = attempt !== null;
+        play.disabled = busy || !loaded || current.mediaErrors.size > 0;
+        play.textContent = current.started ? '从头同步重播' : '同步播放';
+        get('difference-options').disabled = busy || !canRate;
+        get('naturalness-options').disabled = busy || !canRate;
+        notes.disabled = !issue.checked;
+        next.disabled = busy || !canRate || !answered.difference || !answered.naturalness;
+        skip.disabled = busy || !hasIssue;
+      }
+
+      function beginTrial() {
+        current = {started: 0, completed: 0, invalid: 0, events: new Set(), mediaErrors: new Set()};
+        form.reset();
+        get('position').textContent = `第 ${index + 1} / ${manifest.length} 题`;
+        next.textContent = index === manifest.length - 1 ? '保存答卷' : '保存并继续';
+        status.textContent = '正在载入两侧视频。';
+        for (const [side, video] of videos.entries()) {
+          video.src = side === 0 ? manifest[index].left : manifest[index].right;
+          video.load();
+        }
+        refresh();
+        get('position').focus();
+      }
+
+      function closeAttempt(reason) {
+        if (attempt === null) return;
+        const completedAttempt = attempt;
+        attempt = null;
+        clearInterval(completedAttempt.timer);
+        if (reason) {
+          current.invalid++;
+          current.events.add(reason);
+          videos.forEach(video => video.pause());
+          status.textContent = '本次播放未完整同步。可以从头重播，或保存技术记录并跳过。';
+        } else {
+          current.completed++;
+          status.textContent = '两侧已完整播放，可以回答。';
+        }
+        refresh();
+      }
+
+      function checkClock() {
+        const now = performance.now();
+        if (now - attempt.startedAt > MAX_ATTEMPT_MS) {
+          closeAttempt('playback_timeout');
+          return;
+        }
+        const [left, right] = videos;
+        const gap = Math.abs(left.currentTime - right.currentTime);
+        if (gap > MAX_DRIFT_SECONDS) {
+          if (attempt.driftSince === null) attempt.driftSince = now;
+          if (now - attempt.driftSince >= 80) closeAttempt('playback_drift');
+        } else {
+          attempt.driftSince = null;
+        }
+      }
+
+      play.addEventListener('click', () => {
+        if (attempt !== null || play.disabled) return;
+        current.started++;
+        const running = {startedAt: performance.now(), driftSince: null, ended: [false, false], timer: null};
+        attempt = running;
+        status.textContent = '两侧正在播放。';
+        for (const video of videos) {
+          video.currentTime = 0;
+          video.playbackRate = 1;
+        }
+        refresh();
+        running.timer = setInterval(checkClock, 40);
+        Promise.all(videos.map(video => video.play())).catch(() => {
+          if (attempt === running) closeAttempt('playback_start_failed');
+        });
+      });
+
+      for (const [side, video] of videos.entries()) {
+        const label = side === 0 ? 'left' : 'right';
+        video.addEventListener('loadedmetadata', () => {
+          if (!Number.isFinite(video.duration) || Math.abs(video.duration - CLIP_SECONDS) > .08) {
+            current.mediaErrors.add(label);
+            current.events.add(`${label}_duration_mismatch`);
+            status.textContent = '视频时长与题单不符。';
+          }
+          refresh();
+        });
+        video.addEventListener('loadeddata', () => {
+          if (!current.started && !current.mediaErrors.size && videos.every(item => item.readyState >= 2)) {
+            status.textContent = '两侧视频已就绪。';
+          }
+          refresh();
+        });
+        video.addEventListener('error', () => {
+          current.mediaErrors.add(label);
+          current.events.add(`${label}_media_error`);
+          closeAttempt('media_error');
+          status.textContent = '至少一侧视频无法播放，可保存技术记录并跳过。';
+          refresh();
+        });
+        video.addEventListener('ended', () => {
+          if (attempt === null) return;
+          const ranges = video.played;
+          const complete = video.ended && video.playbackRate === 1 && ranges.length === 1 &&
+            ranges.start(0) <= .05 && ranges.end(0) >= video.duration - .08;
+          if (!complete) {
+            closeAttempt(`${label}_incomplete`);
+            return;
+          }
+          attempt.ended[side] = true;
+          if (attempt.ended.every(Boolean)) closeAttempt();
+        });
+      }
+
+      function save(skipped) {
+        const ratings = skipped ? {difference: null, naturalness: null} : choices();
+        answers.push({
+          trial_id: manifest[index].id,
+          ...ratings,
+          status: skipped ? 'technical_skip' : 'rated',
+          technical_issue: {
+            reported: issue.checked,
+            notes: issue.checked ? notes.value.trim() : '',
+            player_events: [...current.events]
+          },
+          pair_playback_attempts: current.started,
+          completed_pair_playbacks: current.completed,
+          invalid_pair_playbacks: current.invalid
+        });
+        index++;
+        if (index < manifest.length) {
+          beginTrial();
+        } else {
+          get('trial').hidden = true;
+          get('finished').hidden = false;
+          get('finish-title').focus();
+        }
+      }
+
+      form.addEventListener('change', refresh);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!next.disabled) save(false);
+      });
+      skip.addEventListener('click', () => {
+        if (!skip.disabled) save(true);
+      });
+      get('download').addEventListener('click', () => {
+        const payload = {schema: 'c010_silent_blind_response_v1', session_id: sessionId, trials: answers};
+        const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2) + '\n'],
+          {type: 'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'c010-silent-blind-responses.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      get('trial').hidden = false;
+      beginTrial();
+    })();
+  </script>
+</body>
+</html>

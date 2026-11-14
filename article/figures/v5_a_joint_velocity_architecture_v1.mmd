@@ -1,0 +1,32 @@
+%% 图3-1：v5-A默认停止梯度配置；排版版本以同名PNG/SVG/PDF为准。
+flowchart LR
+    A["逐帧音频128维"] --> AE["共享时序音频编码128维"]
+    A --> AC["原音频+编码音频：256维"]
+    AE --> AC
+    H["原始HuBERT特征1024维"] --> HE["表情分支独立HuBERT投影：128维"]
+    H --> HG["手势分支独立HuBERT投影：128维"]
+    E["e_tau：B×34×51"] --> EB["表情MotionTransformer：隐层512，8层/8头"]
+    G["g_tau：B×34×141"] --> GB["手势MotionTransformer：隐层512，8层/8头"]
+    AC -.-> EB
+    AC -.-> GB
+    HE -.-> EB
+    HG -.-> GB
+    C["时间/身份；历史值/显式mask：两分支各自嵌入"] -.-> EB
+    C -.-> GB
+    EB --> VE["v_E：51维"]
+    E --> REC["e_hat0=e_tau-tau*v_E；SG；已知区替换为供应历史"]
+    VE --> REC
+    REC --> GB
+    GB --> VG["v_G：141维"]
+    VE --> OUT["联合速度[v_G,v_E]：192维"]
+    VG --> OUT
+    subgraph TRAIN[训练 单次场回归]
+        D["数据x0与独立噪声z"] --> XT["x_tau=(1-tau)x0+tau*z"]
+        XT --> ONE["一次联合场求值"]
+        ONE --> L["回归z-x0；单次x_hat0重建/运动学辅助监督"]
+    end
+    subgraph SAMPLE[生成 一条联合ODE]
+        Z["tau从1到0"] --> ODE["RK4/50：每窗200次联合场"]
+        ODE --> WIN["34帧=20历史+10新增+4前视；首窗无历史"]
+        WIN --> NEXT["上一窗10:30作为下一窗20帧历史；前视不提交"]
+    end

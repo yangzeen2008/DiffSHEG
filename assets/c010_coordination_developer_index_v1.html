@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>表情与动作配合 · 开发反馈</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111820;color:#edf2f7;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1500px;margin:28px auto;padding:0 22px}h1{font-size:28px;margin:8px 0}p,small{color:#b9c8d9}.card{background:#1b2836;padding:22px;border:1px solid #41536a;border-radius:14px;margin:18px 0}.tag{color:#f0cb8d}video{display:block;width:100%;aspect-ratio:12/5;background:#20252c;margin:15px 0}button,input,select{font:inherit}button{border:1px solid #62809d;border-radius:8px;padding:10px 17px;background:#284560;color:white;cursor:pointer}button:disabled{opacity:.4;cursor:default}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.spread{justify-content:space-between}fieldset{border:0;padding:0;margin:20px 0}legend{font-size:20px;margin-bottom:12px}.choice{border:1px solid #62788f;padding:12px 18px;border-radius:8px;display:flex;gap:10px;align-items:center}select,input[type=text]{background:#111820;color:white;border:1px solid #62788f;border-radius:6px;padding:8px}input[type=text]{width:min(700px,100%)}.hidden{display:none!important}#error{color:#ffaaa6}#finish{color:#9fe3b3}:focus-visible{outline:3px solid #9ad6ff;outline-offset:3px}
+</style>
+<main><span class="tag">开发者反馈 · 与独立参与者预试分开保存</span><h1>比较表情与动作的配合</h1>
+<p>在同一段语音下，哪一侧的面部表情与头部、手势配合得更协调？请关注各部分的相互配合，不猜生成方式，也不要只按动作幅度大小或单侧流畅程度选择。</p>
+<section class="card" id="intro"><p>共12题，每段4秒。建议用桌面浏览器横屏全宽观看并开启声音，完整原速播放后作答；每题最多完整播放3次。没有明显差异可选“差不多”；看不清、听不清或不理解任务可选“无法判断”。</p><p>本轮是已有材料的开发反馈。答卷仅保存在当前页面内存中，不联网、不自动提交；关闭页面前请下载。未答题目保持为空。</p><button id="start">开始观看</button></section>
+<section class="card hidden" id="task"><div class="row spread"><strong id="position"></strong><small id="count"></small></div>
+<video id="video" playsinline preload="metadata" aria-label="A与B的同步协调性对照"></video>
+<div class="row"><button id="play">原速播放</button><button id="replay">从头重播</button><small id="watch"></small></div><p id="error" role="alert"></p>
+<fieldset id="options" disabled><legend>哪一侧配合得更协调？</legend><div class="row">
+<label class="choice"><input type="radio" name="choice" value="A">A更协调</label><label class="choice"><input type="radio" name="choice" value="B">B更协调</label><label class="choice"><input type="radio" name="choice" value="tie">差不多</label><label class="choice"><input type="radio" name="choice" value="cannot_judge">无法判断</label></div></fieldset>
+<label>无法判断的主要原因 <select id="reason"><option value="">请选择（无法判断时必填）</option><option value="no_clear_cue">看不出配合差别</option><option value="display">画面或显示问题</option><option value="audio">声音问题</option><option value="task">不理解任务</option><option value="other">其他</option></select></label>
+<p><label>播放或显示问题（可选）<br><input id="issue" type="text" maxlength="500"></label></p>
+<div class="row spread"><button id="previous">上一题</button><button id="next" disabled>保存并进入下一题</button></div><p id="finish" class="hidden">已完成全部题目，请下载答卷。</p></section>
+<div class="row"><button id="download">下载当前答卷</button><small id="export">未填写的题目不会产生答案。</small></div></main>
+<script id="manifest" type="application/json">__PUBLIC_MANIFEST__</script>
+<script id="gate-core">
+function playbackGate(ended,played,seconds,rate,errors){return ended&&played>=seconds-.1&&rate===1&&errors===0;}
+function validChoice(choice,reason){return ['A','B','tie','cannot_judge'].includes(choice)&&(choice!=='cannot_judge'||['no_clear_cue','display','audio','task','other'].includes(reason));}
+</script>
+<script id="app">
+'use strict';
+const manifest=JSON.parse(document.getElementById('manifest').textContent),$=id=>document.getElementById(id),video=$('video');
+const sessionId=crypto.randomUUID?crypto.randomUUID():`local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const answers=new Map(),states=new Map(manifest.trials.map(t=>[t.trial_id,{full_playbacks:0,media_errors:0,play_started:false}]));let index=0;
+const current=()=>manifest.trials[index],state=()=>states.get(current().trial_id);
+function controls(){const s=state();$('options').disabled=s.full_playbacks<1||s.media_errors>0;$('replay').disabled=s.full_playbacks>=3;$('play').disabled=s.full_playbacks>=3;$('watch').textContent=`已完整播放 ${s.full_playbacks} / 3 次`;$('count').textContent=`已作答 ${answers.size} / 12`;}
+function remember(){const c=document.querySelector('input[name=choice]:checked'),s=state();if(!c||!validChoice(c.value,$('reason').value)||s.full_playbacks<1)return false;
+ answers.set(current().trial_id,{trial_id:current().trial_id,media_sha256:current().sha256,choice:c.value,cannot_judge_reason:c.value==='cannot_judge'?$('reason').value:null,display_issue:$('issue').value.trim(),full_playbacks:s.full_playbacks,media_errors:s.media_errors});controls();return true;}
+function show(){video.pause();const t=current(),a=answers.get(t.trial_id);$('position').textContent=`第 ${index+1} / 12 题`;$('error').textContent='';$('finish').classList.add('hidden');for(const c of document.querySelectorAll('input[name=choice]'))c.checked=!!a&&a.choice===c.value;$('reason').value=a?.cannot_judge_reason??'';$('issue').value=a?.display_issue??'';$('previous').disabled=index===0;$('next').disabled=!a;$('next').textContent=index===11?'保存最后一题':'保存并进入下一题';state().play_started=false;video.src=t.video;video.playbackRate=1;video.load();controls();}
+async function play(fromStart){if(state().full_playbacks>=3)return;if(fromStart||video.ended)video.currentTime=0;video.playbackRate=1;state().play_started=true;try{await video.play();}catch{$('error').textContent='无法播放，请检查本地视频文件和浏览器。';}}
+$('start').onclick=()=>{$('intro').classList.add('hidden');$('task').classList.remove('hidden');show();};$('play').onclick=()=>play(false);$('replay').onclick=()=>play(true);
+video.addEventListener('ratechange',()=>{if(video.playbackRate!==1)video.playbackRate=1;});
+video.addEventListener('loadedmetadata',()=>{if(Math.abs(video.duration-current().duration_seconds)>.05){state().media_errors++;$('error').textContent='视频时长异常，本题标记为技术问题。';controls();}});
+video.addEventListener('error',()=>{state().media_errors++;$('error').textContent='视频加载失败。请完整解压并保留media目录；本题标记为技术问题。';controls();});
+video.addEventListener('ended',()=>{let played=0;for(let i=0;i<video.played.length;i++)played+=video.played.end(i)-video.played.start(i);const s=state();if(s.play_started&&playbackGate(video.ended,played,current().duration_seconds,video.playbackRate,s.media_errors)){s.full_playbacks++;s.play_started=false;}controls();});
+for(const c of document.querySelectorAll('input[name=choice]'))c.onchange=()=>{$('next').disabled=!remember();};
+for(const id of ['reason','issue'])$(id).onchange=()=>{$('next').disabled=!remember();};
+$('previous').onclick=()=>{remember();if(index>0){index--;show();}};
+$('next').onclick=()=>{if(!remember())return;if(index<11){index++;show();if(index===4||index===8)$('watch').textContent+=' · 可以先休息再播放';}else{$('finish').classList.remove('hidden');}};
+$('download').onclick=()=>{if(!$('task').classList.contains('hidden'))remember();const result={package_id:manifest.package_id,version:1,mode:'developer_feedback',session_id:sessionId,protocol_sha256:manifest.protocol_sha256,responses:manifest.trials.filter(t=>answers.has(t.trial_id)).map(t=>answers.get(t.trial_id)),technical_observations:manifest.trials.filter(t=>states.get(t.trial_id).media_errors>0).map(t=>({trial_id:t.trial_id,media_errors:states.get(t.trial_id).media_errors}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));a.download='coordination-developer-responses.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('export').textContent=`已下载 ${answers.size} 条实际选择；页面未联网。`;};
+</script></html>

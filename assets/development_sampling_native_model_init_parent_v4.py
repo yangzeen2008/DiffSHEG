@@ -1,0 +1,421 @@
+"""One source-bound E200 native model-initialization actor; default has no I/O."""
+from pathlib import Path
+import copy
+import hashlib
+import json
+import math
+import os
+import stat
+import sys
+import time
+import types
+
+ROOT = Path(__file__).absolute().parents[1]
+OUT = ROOT / 'logs/e204_guard_fastpath_model_init_20261012'
+BOOTSTRAP = 'assets/development_sampling_native_model_init_bootstrap_v4.py'
+
+
+def bootstrap():
+    # Keep this initial routine identical to the parent raw bootstrap.
+    def read(path, maximum):
+        for member in (path, *path.parents):
+            info = member.lstat()
+            if member.is_symlink() or getattr(info, 'st_file_attributes', 0) & 0x400:
+                raise ValueError('Plain bootstrap input')
+        def identity(info):
+            return dict(device=info.st_dev, inode=info.st_ino, size=info.st_size,
+                        mtime_ns=info.st_mtime_ns, ctime_ns=info.st_ctime_ns)
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= maximum:
+            raise ValueError('Bounded bootstrap input')
+        with path.open('rb') as stream:
+            if identity(os.fstat(stream.fileno())) != identity(before):
+                raise ValueError('Bootstrap original open inode')
+            raw = stream.read(before.st_size+1)
+            if identity(os.fstat(stream.fileno())) != identity(before):
+                raise ValueError('Bootstrap original handle changed')
+        if identity(path.lstat()) != identity(before) or len(raw) != before.st_size:
+            raise ValueError('Bootstrap original path changed')
+        return raw, identity(before)
+    raw, unused = read(OUT / 'protocol_v1.json', 2 << 20)
+    def pairs(rows):
+        value = {}
+        for key, item in rows:
+            if key in value:
+                raise ValueError('Duplicate bootstrap key')
+            value[key] = item
+        return value
+    protocol = json.loads(raw.decode('utf8'), object_pairs_hook=pairs,
+        parse_constant=lambda text: (_ for _ in ()).throw(ValueError('Nonfinite bootstrap metadata')))
+    json.dumps(protocol, allow_nan=False)
+    selected = [row for row in protocol['sources'] if row['binding']['path'] == BOOTSTRAP]
+    if len(selected) != 1:
+        raise ValueError('One bound bootstrap source')
+    raw, original = read(ROOT / BOOTSTRAP, 1 << 20)
+    row = selected[0]
+    if original != row['identity'] or len(raw) != row['binding']['bytes'] or hashlib.sha256(raw).hexdigest() != row['binding']['sha256']:
+        raise ValueError('Bound raw bootstrap source')
+    name = 'assets.development_sampling_native_model_init_bootstrap_v4'
+    if name in sys.modules:
+        raise ValueError('Canonical bootstrap already loaded')
+    module = types.ModuleType(name)
+    module.__package__ = 'assets'
+    module.__cached__ = None
+    sys.modules[name] = module
+    module.__file__ = str(ROOT / BOOTSTRAP)
+    exec(compile(raw, module.__file__, 'exec', dont_inherit=True), module.__dict__)
+    after_raw, after_identity = read(ROOT / BOOTSTRAP, 1 << 20)
+    if after_raw != raw or after_identity != original:
+        raise ValueError('Original raw bootstrap changed during execution')
+    return (module, *module.load())
+
+
+def _require(value,message):
+    if not value: raise ValueError(message)
+
+
+def _validate_worker_model_init_completion(value):
+    """Pure saved-fact consistency; never issues or upgrades any capability."""
+    _require(type(value) is dict and value['schema']=='e200_native_model_init_worker_v1'
+        and value['status']=='PASS_NATIVE_MODEL_INIT_WORKER' and value['errors']==[], 'Complete actual init worker facts')
+    _require(value['execution_outcome']=='MODEL_INITIALIZED_AND_OWNED_CLEANUP_RETURNED'
+        and value['scientific_completion'] is False and value['quality']=='NOT_EVALUATED'
+        and value['input_bank_arrays_decoded'] is True and value['scientific_outputs_decoded'] is False
+        and value['sealed_holdout_read'] is False and value['training_authorized'] is False
+        and value['training_admission']=='NO_GO' and value['full_gradient_scientific_completions']=='0/2'
+        and all(value[k] is False for k in ('full_job_authority','reference_authority','scientific_journal_authority','original_owner_extended'))
+        and all(type(value[k]) is int and value[k]==0 for k in ('field_calls','optimizer_updates','automatic_retries')),
+        'Only zero-forward initialization and owned cleanup, no scientific or full-job authority')
+    n,c,m,b=value['native_entry'],value['capability'],value['monitor'],value['backend']
+    _require(type(n) is dict and n['schema']=='e200_native_worker_observation_v1' and n['context']==value['context']
+        and n['registered'] is True and n['closed'] is True and n['failure'] is None
+        and n['registration_attempts']==1 and type(n['registration_attempts']) is int
+        and n['temporary_close_failure'] is None and n['terminal_raw_rechecked'] is True
+        and n['source_runtime_full_sha_at_registration'] is True and n['stop_observation'] is None,
+        'Original native worker lifetime and raw custody completed without a failure')
+    _require(n['phase_failures'] == [],'Original phase observation failures remain fatal facts')
+    _require(n['request_capture']['value']==value['context']
+        and value['context']['source_bindings']==value['source_bindings']
+        and value['context']['source_snapshot']==value['source_snapshot'], 'Same original request and source closure')
+    q=value['query_close']
+    _require(q==n['query_close'] and type(q['original_handle']) is int
+        and q['original_handle']==value['context']['query_handle'] and q['original_handle']>0
+        and q['before_query_checked'] is True and q['close_attempted'] is True and q['closed'] is True
+        and q['after_query_invalid_handle'] is True and type(q['after_query_last_error']) is int
+        and q['after_query_last_error']==6 and q['secondary_failures']==[], 'Original QUERY close and invalid-handle six')
+    calls=q['api_calls']
+    _require(type(calls) is list and len(calls)==3
+        and [row['api'] for row in calls]==['GetHandleInformation','CloseHandle','GetHandleInformation']
+        and all(row['arguments']==dict(handle=q['original_handle']) and row['status']=='RETURNED' for row in calls)
+        and all(type(row['return_value']) is int and type(row['last_error']) is int for row in calls)
+        and calls[0]['return_value']!=0 and type(calls[0]['values']['flags']) is int and calls[0]['values']['flags']==0
+        and calls[1]['return_value']!=0 and calls[2]['return_value']==0 and calls[2]['last_error']==6,
+        'Original three-stage QUERY API ledger')
+    _require(c['status']=='CLOSED' and c['target_verified'] is True and c['entry_consumed'] is True
+        and type(c['entry_consumptions']) is int and c['entry_consumptions']==1
+        and type(c['target_attempts']) is int and c['target_attempts']==1
+        and c['lifetime_renewed'] is False and c['field_calls_authorized']==0
+        and c['full_job_authority'] is c['reference_authority'] is c['scientific_journal_authority'] is False,
+        'One actual init entry and target attempt retired without renewal')
+    _require(c['device_observation']['status']=='CURRENT_NVML_TARGET_OBSERVED'
+        and c['device_observation']['nvml_shutdown_returned'] is True
+        and c['device_observation']['process_launches']==0
+        and c['material_custody']['complete_material_count']==16
+        and c['material_custody']['real_checkpoint_bytes_current_verified'] is True,
+        'Current original NVML identity and sixteen raw materials')
+    _require(m['fixture_only'] is False and m['forward_attempts']==m['before_forward_calls']==0
+        and type(m['forward_attempts']) is type(m['before_forward_calls']) is int
+        and m['primary_failure'] is None and m['secondary_failures']==[] and m['cuda_observed'] is True
+        and m['cleanup_started'] is m['cleanup_finished'] is m['hook_refs_detached'] is True
+        and m['original_model_weak_alive'] is False and m['normal_lifetime_renewed'] is False,
+        'Actual zero-forward Monitor and original detached hook/model cleanup')
+    _require(b['monitor']==m and b['status']=='MODEL_INIT_OWNED_CLEANUP_RETURNED'
+        and b['actual_model_initialized'] is True and b['initialization_attempts']==1
+        and type(b['close_attempts']) is int and b['close_attempts']==1 and b['close_failure'] is None
+        and b['sampling_authorized'] is False and b['training_authorized'] is False
+        and b['scientific_completion'] is False, 'One readonly actual backend initialization and one owned cleanup')
+    i=b['initialization'];p=i['parameters']
+    _require(i['encoder_state_hash_current_verified'] is True
+        and i['encoder_state_hash_observed']==i['encoder_state_hash_expected']=='47bc45d1239f97097b6f9ad403f9591dddd25c24b2668b1f093a88f028200be5'
+        and i['torch_grad_enabled'] is False and p['all_parameters_requires_grad_false'] is True
+        and p['all_parameter_grad_none'] is True and p['all_modules_eval'] is True
+        and p['parameter_tensors']>0 and p['parameter_elements']>0 and p['parameter_devices']==['cuda:0']
+        and i['original_model_hook_registered'] is True and i['material_before_current_verified'] is True
+        and i['material_after_current_verified'] is True, 'Original current encoder and eval/no-grad parameters')
+    s=b['source_session']
+    _require(s['status']=='ADMITTED_SOURCE_IMPORTED' and s['fixture_only'] is False and s['failure'] is None
+        and s['bound_source_count']==9 and s['executable_leaf_count']==6
+        and s['initializers_executed'] is False and s['package_paths_empty'] is True,
+        'Original nine raw source bindings, empty shells, no package initializer execution')
+    declared={row['binding']['path']:row for row in value['source_snapshot']}
+    _require(len(s['source_rows'])==9 and all(row==declared[row['binding']['path']] for row in s['source_rows']),
+        'Inference loader uses exactly the original frozen source inodes and bytes')
+    cleanup=value['cleanup_owner']
+    _require(cleanup==b['cleanup'] and cleanup['close_attempts']==1 and type(cleanup['close_attempts']) is int
+        and cleanup['operation_returned'] is True and cleanup['owned_refs_released'] is True
+        and cleanup['monitor_hook_roots_detached'] is True and cleanup['original_model_weak_alive'] is False
+        and cleanup['local_cleanup_failure_count']==0 and all(row['returned'] is True for row in cleanup['stages']),
+        'Original owned CleanupOwner released its roots with no local failures')
+    bc=value['bank_card']
+    _require(bc['bank_before']==bc['bank_after'] and bc['card_before']==bc['card_after']
+        and bc['array_audit_current_verified'] is True and bc['input_bank_arrays_decoded'] is True
+        and bc['scientific_outputs_decoded'] is False,'Original development bank/card inode and physical audit')
+    return dict(status='MODEL_INIT_SAVED_FACTS_CONSISTENT',actual_authority=False,
+        model_init_native_verified=True,scientific_completion=False,field_calls=0,
+        full_job_authority=False,reference_authority=False,quality='NOT_EVALUATED')
+
+
+def validate_model_init_completion(parent):
+    """Pure original parent/worker saved-fact join, with no native or model work."""
+    _require(type(parent) is dict and parent['schema']=='e200_native_model_init_parent_v1'
+        and parent['status']=='PASS_NATIVE_MODEL_INIT_PARENT' and parent['errors']==[], 'Complete original model-init parent')
+    _require(parent['scientific_completion'] is False and parent['scientific_outputs_decoded'] is False
+        and parent['quality']=='NOT_EVALUATED' and parent['training_authorized'] is False
+        and parent['training_admission']=='NO_GO' and parent['full_gradient_scientific_completions']=='0/2'
+        and parent['execution_outcome']=='MODEL_INITIALIZED_AND_OWNED_CLEANUP_RETURNED'
+        and all(parent[k] is False for k in ('full_job_authority','reference_authority','scientific_journal_authority',
+            'default_execution_changed','original_owner_extended'))
+        and all(type(parent[k]) is int and parent[k]==0 for k in ('field_calls','optimizer_updates','automatic_retries')),
+        'No sampling, training, reference, scientific completion or lifetime extension')
+    ctx=parent['context']; worker=parent['worker_done_capture']['value']
+    facts=_validate_worker_model_init_completion(worker)
+    _require(ctx==worker['context']==parent['request_publication']['final_capture']['value']
+        and ctx['descriptor']==parent['descriptor'] and ctx['source_bindings']==parent['source_bindings']
+        and ctx['source_snapshot']==parent['source_snapshot'] and parent['worker_ready_capture']['value']['context']==ctx
+        and parent['worker_ready_capture']['value']['ready'] is True, 'Same original parent, direct worker, QUERY, sources and request')
+    d=parent['descriptor'];binding=parent['original_close_binding']; cleanup=parent['cleanup'];close=cleanup['popen_close']
+    _require(type(binding['pid']) is int and binding['pid']==ctx['worker']['pid']
+        and binding['native_create_time_100ns']==ctx['worker']['native_create_time_100ns']
+        and close['original_process']==dict(pid=binding['pid'],returncode=0,popen_object_id=binding['popen_object_id'],
+            handle_object_id=binding['handle_object_id'],handle_value=binding['handle_value'],
+            native_create_time_100ns=binding['native_create_time_100ns']), 'Original held Popen/Handle/birth close binding')
+    _require(cleanup['job_empty'] is True and cleanup['job_close']['closed'] is True
+        and cleanup['job_close']['close_handle_checked'] is True and cleanup['failure_facts']==[]
+        and type(cleanup['fallback_process_kill_attempts']) is int and cleanup['fallback_process_kill_attempts']==0
+        and type(cleanup['cleanup_wait_horizon_seconds']) is int and cleanup['cleanup_wait_horizon_seconds']==2
+        and all(type(cleanup[k]) is float and math.isfinite(cleanup[k]) for k in ('cleanup_wait_start','cleanup_wait_deadline'))
+        and cleanup['cleanup_wait_deadline']==cleanup['cleanup_wait_start']+2,
+        'Original Job empty and checked close under the same two-second cleanup horizon')
+    _require(close['status']=='ORIGINAL_POPEN_PHYSICAL_HANDLE_CLOSED' and close['physical_handle_closed'] is True
+        and close['python_handle_closed_after'] is True and close['primary_failure'] is None and close['secondary_failures']==[],
+        'Complete original Popen physical close with no secondary failure')
+    stages=['GetHandleInformation.before','GetProcessId.before','GetProcessTimes.before','WaitForSingleObject.before',
+        'GetExitCodeProcess.before','CPython.Handle.Close','Handle.closed.after','GetHandleInformation.after']
+    calls=close['calls']
+    _require(type(calls) is list and len(calls)==8 and [r['stage'] for r in calls]==stages
+        and all(r['status']=='RETURNED' for r in calls) and calls[-1]['return_value']==0 and calls[-1]['last_error']==6,
+        'Saved complete eight-stage original Popen close ledger')
+    _require(calls[0]['return_value']==1 and type(calls[0]['values']['flags']) is int and calls[0]['values']['flags']==0
+        and calls[1]['return_value']==binding['pid'] and calls[2]['return_value']==1
+        and calls[2]['values']['create_time_100ns']==binding['native_create_time_100ns']
+        and calls[3]['return_value']==0 and calls[4]['return_value']==1 and calls[4]['values']['exit_code']==0
+        and calls[5]['return_value'] is None and calls[6]['return_value'] is True,
+        'Original PID/birth/wait/exit/public Handle.closed observed before invalid-handle six')
+    _require(parent['original_diagnostic_deadline_tick']==d['owner_start_tick']+240*d['frequency_hz']
+        and parent['final_original_sample']['tick']<parent['original_diagnostic_deadline_tick']
+        and all(parent['final_original_sample'][k]==d[k] for k in ('backend','host_id','boot_id','frequency_hz'))
+        and parent['peak_tree_rss_bytes']<=4<<30 and parent['stop_observation'] is None,
+        'Original inclusive 240-second/no-STOP/four-GiB diagnostic budget')
+    return dict(status='NATIVE_MODEL_INIT_SAVED_FACTS_CONSISTENT',actual_authority=False,
+        model_init_native_verified=True,scientific_completion=False,field_calls=0,
+        full_job_authority=False,reference_authority=False,worker_review=facts)
+
+
+def _cleanup_original(process,job,binding,closer,remember):
+    """One shared two-second physical cleanup horizon, independent of admission."""
+    start=time.monotonic(); deadline=start+2
+    facts=dict(stop_attempted=False,wait_attempted=False,job_empty=False,popen_close=None,job_close=None,
+        cleanup_wait_horizon_seconds=2,cleanup_wait_start=start,cleanup_wait_deadline=deadline,
+        cleanup_wait_clock='monotonic_wait_only_never_execution_authority',failure_facts=[],fallback_process_kill_attempts=0)
+    def attempt(stage,operation):
+        try: return operation()
+        except BaseException as error:
+            facts['failure_facts'].append(dict(stage=stage,type=type(error).__name__,message=str(error)))
+            remember(stage,error)
+            if stage=='popen_physical_close': facts['popen_close']=getattr(error,'popen_close_observation',None)
+            return None
+    if job is not None:
+        facts['stop_attempted']=True; attempt('original_job_hard_stop',job.hard_stop)
+    if process is not None:
+        facts['wait_attempted']=True
+        attempt('original_popen_wait',lambda:process.wait(timeout=max(0.,deadline-time.monotonic())))
+        if attempt('original_popen_poll',process.poll) is None:
+            facts['fallback_process_kill_attempts']+=1
+            attempt('original_popen_kill',process.kill)
+            attempt('original_popen_wait_after_fallback',lambda:process.wait(timeout=max(0.,deadline-time.monotonic())))
+        def close():
+            if binding is not None:
+                from assets import development_sampling_native_custody_v3 as native
+                _require(native.original_worker_close_binding(job,process)==binding,'Same original Popen and Handle before close')
+            return closer.close_original_popen_handle(process)
+        facts['popen_close']=attempt('popen_physical_close',close) or facts['popen_close']
+    if job is not None:
+        def empty():
+            while True:
+                if not job.members(): return True
+                remaining=deadline-time.monotonic();_require(remaining>0,'Original shared cleanup horizon exhausted')
+                time.sleep(min(.01,remaining))
+        facts['job_empty']=attempt('original_job_empty_query',empty) is True
+        facts['job_close']=attempt('original_job_checked_close',job.close)
+    return facts
+
+
+def run():
+    boot,support,protocol,finder=bootstrap()
+    from assets import development_sampling_qpc_contract_v1 as qpc
+    from assets import development_sampling_cpu_runtime_v1 as runtime
+    from assets import development_sampling_native_custody_v3 as native
+    from assets import development_sampling_popen_close_v1 as closer
+    import subprocess
+    import uuid
+    require=support.require;clock_module=qpc.clock_module();clock=clock_module.NativeQPC();first=clock.sample()
+    original_deadline=first['tick']+240*first['frequency_hz'];last=first['tick'];critical=[];errors=[];error_objects=[]
+    descriptor=job=process=binding=context=ready=request_publication=worker_done_capture=None
+    cleanup=end=runtime_receipt=None;peak=0;stop_observation=None;process_parent_query_receipts=[]
+    def remember(stage,error):
+        if any(error is prior for prior in error_objects): return
+        error_objects.append(error);fact=support.failure(stage,error)
+        for name in ('atomic_publication_observation','original_active_observation','popen_close_observation',
+                     'process_basic_information_receipt','process_observer_parent_receipt','native_observer_close_failure'):
+            if hasattr(error,name):fact[name]=getattr(error,name)
+        errors.append(fact)
+    def sample(stage=None):
+        nonlocal last
+        value=clock.sample();require(value['tick']>=last and all(value[k]==first[k]
+            for k in ('backend','host_id','boot_id','frequency_hz')),'Original parent QPC domain and nonregression');last=value['tick']
+        if descriptor is not None:qpc.require_domain(descriptor,value)
+        if stage is not None:
+            require(len(critical)<64,'Bounded original clock observations')
+            critical.append(dict(stage=stage,sample=value,receipt=native._clock_receipt(clock,value)))
+        return value
+    def check():
+        nonlocal peak,stop_observation
+        value=sample();require(value['tick']<original_deadline and (descriptor is None or value['tick']<descriptor['owner_deadline_tick']),
+            'Original inclusive 240-second initialization and owner budgets')
+        if job is not None:
+            members=job.members();require(set(members)<=({process.pid} if process is not None else set()),'Only original direct worker in Job')
+            rss=sum(row['rss_bytes'] for row in members.values());peak=max(peak,rss)
+            require(rss<=4<<30,'Original observed four-GiB Job tree limit')
+        require(boot.export_bytes()+support.SEAL_RESERVE<=boot.CAPS['raw_export_bytes'],'Original aggregate export cap')
+        try:(OUT/'STOP.json').lstat()
+        except FileNotFoundError:pass
+        else:
+            require(context is not None,'STOP cannot precede original owner context')
+            stop_observation=boot.capture_metadata('STOP.json');v=stop_observation['value']
+            require(type(v) is dict and set(v)=={'schema','owner_nonce','owner_pid','owner_native_create_time_100ns','stop'}
+                and v['schema']==boot.STOP_SCHEMA and v['owner_nonce']==descriptor['owner_nonce']
+                and type(v['owner_pid']) is int and v['owner_pid']==context['owner']['pid']
+                and type(v['owner_native_create_time_100ns']) is int
+                and v['owner_native_create_time_100ns']==context['owner']['native_create_time_100ns']
+                and v['stop'] is True,'Original typed owner STOP')
+            stop_observation['observed_sample']=value;raise RuntimeError('OWNED_STOP')
+        return value
+    def raw_recheck():
+        for row in protocol['sources']:check();boot.read_source(row)
+        require(runtime.recheck_runtime(protocol['runtime_snapshot']),'Original eight-file runtime raw SHA')
+        check()
+    try:
+        sample('original_owner_start');raw_recheck()
+        profile=runtime.validate_isolated_worker(protocol['runtime_profile'])
+        psutil,runtime_receipt=runtime.load_psutil(profile,protocol['runtime_snapshot'])
+        parent_command=[profile['base_executable'],'-I','-S','-B',str(ROOT/boot.PARENT),'--native-model-init-parent']
+        require(psutil.Process(os.getpid()).cmdline()==parent_command,'Exact direct native model-init parent argv')
+        descriptor=clock_module.make_descriptor(first,owner_nonce=uuid.uuid4().hex,owner_pid=os.getpid(),
+            owner_create_time=float(psutil.Process(os.getpid()).create_time()),wall_seconds=900)
+        original_deadline=min(original_deadline,descriptor['owner_deadline_tick'])
+        job=native.create_native_job(descriptor)
+        command=[profile['base_executable'],'-I','-S','-B',str(ROOT/boot.WORKER),'--native-model-init-worker']
+        env={k:os.environ[k] for k in ('SYSTEMROOT','WINDIR','TEMP','TMP') if k in os.environ}
+        env.update(E200_NATIVE_MODEL_INIT_ONLY='1',CUDA_VISIBLE_DEVICES='')
+        with (OUT/'worker_stdout_v1.txt').open('xb',buffering=0) as stdout,(OUT/'worker_stderr_v1.txt').open('xb',buffering=0) as stderr:
+            check();process=subprocess.Popen(command,cwd=str(ROOT),env=env,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,
+                shell=False,creationflags=profile['worker_creation_flags'])
+            duplicate=job.duplicate_to(process);binding=native.original_worker_close_binding(job,process)
+            job.attach_and_resume(process);sample('original_worker_resumed')
+            record=native._job(job)
+            from assets import development_sampling_process_observer_v1 as observer
+            owner_result,owner_query=observer.observe_process_with_receipt(psutil,record['api'],os.getpid())
+            owner,owner_argv,unused=owner_result
+            process_parent_query_receipts.append(dict(role='OWNER',pid=os.getpid(),returned=True,query=owner_query))
+            worker_result,worker_query=observer.observe_process_with_receipt(psutil,record['api'],process.pid,handle=binding['handle_value'])
+            worker,worker_argv,unused=worker_result
+            process_parent_query_receipts.append(dict(role='WORKER',pid=process.pid,returned=True,query=worker_query))
+            require(owner_argv==parent_command and worker_argv==command
+                and worker['native_create_time_100ns']==binding['native_create_time_100ns'],'Original direct actor births/images/argv')
+            context=dict(schema=boot.CONTEXT_SCHEMA,descriptor=descriptor,owner=owner,worker=worker,command=command,
+                job_name=job.name,query_handle=duplicate,source_bindings=[row['binding'] for row in protocol['sources']],
+                source_snapshot=protocol['sources'],runtime_profile=profile,runtime_snapshot=protocol['runtime_snapshot'],caps=boot.CAPS)
+            boot.validate_context(context,protocol)
+            request_publication=boot.publish_atomic('request_v1.json',context);sample('original_request_published')
+            while process.poll() is None:
+                check()
+                if ready is None:
+                    try:(OUT/'worker_ready_v1.json').lstat()
+                    except FileNotFoundError:pass
+                    else:
+                        ready=boot.capture_metadata('worker_ready_v1.json')
+                        require(ready['value']['schema']==boot.READY_SCHEMA and ready['value']['ready'] is True
+                            and ready['value']['context']==context,'Exact original current worker readiness')
+                time.sleep(.01)
+            require(process.returncode==0,'Original model-init worker exited normally with zero')
+            stopped=check();sample('original_worker_stopped')
+            raw,raw_identity=boot.read_raw(OUT/'worker_done_v1.json',2<<20)
+            worker_done_capture=dict(value=boot.strict_json(raw),identity=raw_identity,
+                binding=dict(path=boot.NAMESPACE+'/worker_done_v1.json',bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+            _validate_worker_model_init_completion(worker_done_capture['value'])
+            require(worker_done_capture['value']['context']==context,'Worker terminal context joins original held owner, worker, sources and QUERY')
+            if ready is None:ready=boot.capture_metadata('worker_ready_v1.json')
+            require(ready['value']['context']==context and ready['value']['ready'] is True,'Original readiness required before model init')
+            raw_recheck();sample('original_model_init_terminal_verified')
+    except BaseException as error:remember('parent_model_init_execution',error)
+    finally:
+        try:cleanup=_cleanup_original(process,job,binding,closer,remember)
+        except BaseException as error:remember('parent_physical_cleanup',error)
+    try:
+        end=sample('original_cleanup_finished');require(end['tick']<original_deadline,'Original initialization deadline includes cleanup observations')
+    except BaseException as error:remember('parent_final_clock',error)
+    receipt=dict(schema='e200_native_model_init_parent_v1',status='FAIL_NATIVE_MODEL_INIT_PARENT',errors=errors,
+        descriptor=descriptor,context=context,original_close_binding=binding,cleanup=cleanup,
+        worker_ready_capture=ready,worker_done_capture=worker_done_capture,request_publication=request_publication,
+        stop_observation=stop_observation,original_diagnostic_deadline_tick=original_deadline,
+        original_clock_traces=critical,final_original_sample=end,base_runtime_load_receipt=runtime_receipt,
+        process_parent_query_receipts=process_parent_query_receipts,export_observation_policy=boot.EXPORT_OBSERVATION_POLICY,
+        source_bindings=[row['binding'] for row in protocol['sources']],source_snapshot=protocol['sources'],
+        original_caps=protocol['caps'],diagnostic_caps=protocol['diagnostic_caps'],peak_tree_rss_bytes=peak,
+        elapsed_seconds=None if end is None else (end['tick']-first['tick'])/first['frequency_hz'],
+        execution_outcome='MODEL_INITIALIZED_AND_OWNED_CLEANUP_RETURNED' if not errors else 'MODEL_INIT_DIAGNOSTIC_FAILED',
+        scientific_completion=False,scientific_outputs_decoded=False,quality='NOT_EVALUATED',field_calls=0,
+        optimizer_updates=0,training_authorized=False,training_admission='NO_GO',full_gradient_scientific_completions='0/2',
+        full_job_authority=False,reference_authority=False,scientific_journal_authority=False,
+        default_execution_changed=False,automatic_retries=0,original_owner_extended=False)
+    if not errors:
+        try:
+            require(cleanup['job_empty'] is True and cleanup['job_close']['closed'] is True
+                and cleanup['job_close']['close_handle_checked'] is True and cleanup['failure_facts']==[]
+                and cleanup['fallback_process_kill_attempts']==0,'Original Job empty/checked close with no cleanup errors or fallback')
+            closer.validate_close_observation(cleanup['popen_close'])
+            require(cleanup['popen_close']['physical_handle_closed'] is True
+                and cleanup['popen_close']['original_process']['returncode']==0,'Original held Popen physical close after normal zero exit')
+            receipt['status']='PASS_NATIVE_MODEL_INIT_PARENT'
+            receipt['completion_review']=validate_model_init_completion(receipt)
+        except BaseException as error:
+            receipt['status']='FAIL_NATIVE_MODEL_INIT_PARENT';receipt['execution_outcome']='MODEL_INIT_DIAGNOSTIC_FAILED'
+            remember('parent_terminal_cleanup_validation',error)
+    try:support.publish(OUT/'parent_receipt_v1.json',receipt)
+    except BaseException as error:
+        remember('parent_receipt_publication',error);receipt['status']='FAIL_NATIVE_MODEL_INIT_PARENT'
+        support.publish(OUT/'parent_publication_failure_v1.json',receipt);raise
+    return 0 if receipt['status']=='PASS_NATIVE_MODEL_INIT_PARENT' else 2
+
+
+def describe():
+    return dict(status='DESCRIBE_ONLY_NO_IO',native_calls=0,process_launches=0,model_calls=0,
+        actual_authority=False,gpu_capability_issued=False,scientific_completion=False)
+
+
+if __name__=='__main__':
+    args=sys.argv[1:]
+    if args==['--native-model-init-parent']:raise SystemExit(run())
+    if args not in ([],['--describe']):raise SystemExit(2)
+    print(json.dumps(describe(),sort_keys=True))
+

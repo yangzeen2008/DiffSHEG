@@ -1,5 +1,7 @@
 # 单向表情—手势联合 Flow Matching 创新性边界
 
+> 2026-09-25复核提示：下面2026-08-30的“据我们所知首次”是**历史候选措辞，不得直接入论文**。近邻方法已进一步核实，见[原文复核](2026-09-25-directed-fm-neighbor-source-audit.md)；当前只可描述实现差异，不能宣称首创或优越性。
+
 - 记录 ID：`R-2026-08-30-003`
 - 日期：2026-08-30
 - 关联主张：`C-010`
@@ -44,18 +46,18 @@ $$
 | DiffSHEG，CVPR 2024 | 扩散模型下的单向表情到手势建模 | 不是 Flow Matching | 不能声称首次提出表情到手势单向结构 |
 | Match-TTSG，ICASSP 2024 | 使用 OT-CFM 联合生成语音声学特征与三维手势 | 不生成面部表情 | 不能声称首次将 FM 用于手势生成 |
 | GestureLSM，ICCV 2025 | FM/shortcut 框架联合处理身体、手部、下半身与面部区域 | 更接近多区域对称交互，没有严格的表情先行单向分解 | 不能声称首次用 FM 生成包含面部的整体动作 |
-| GlobalDiff，AAAI 2026 | 先预测表情，再将表情作为身体动作 CFM 的条件 | 表情在动作 CFM 外部独立预测，不在同一个 FM 联合状态中输运 | 不能声称首次让 FM 手势使用表情条件；这是最接近的直接竞争工作 |
-| HolisticSemGes / SemConFlow，2026 | 在包含面部、上肢、下肢和手部的复合潜变量上做 Flow Matching | 采用整体/共享语义潜变量，没有明确表情到手势的三角速度场 | 必须把贡献限定为“单向联合速度场”，而不是“整体联合 FM” |
+| GlobalDiff，AAAI 2026 | 题名虽称Global Rotation Diffusion，方法正文实际先预测表情，再将其作为全局6D身体动作CFM的条件，并回归干净动作 | 表情在身体CFM状态外独立预测，不在同一个FM联合状态中输运 | 不能声称首次让FM手势使用表情条件；见[2026-09-25原文复核](2026-09-25-directed-fm-neighbor-source-audit.md) |
+| HolisticSemGes / SemConFlow，2026（同一预印本） | 在包含面部、上肢、下肢和手部的复合潜变量上做对比式Flow Matching | 采用整体/共享语义潜变量，已读方法段未见表情先行三角速度场 | 必须把贡献限定为候选“单向联合速度场”，而不是“整体联合FM”；不能把两个名称算两篇 |
 
 ## 推荐论文表述
 
 中文候选表述：
 
-> 据我们所知，本文首次探索统一的单向表情—手势联合流匹配框架：在同一联合状态空间内同时输运面部表情和身体手势，并利用停止梯度的干净表情估计，对手势速度场施加显式的表情到手势条件依赖。
+> 本文探索统一的单向表情—手势联合流匹配框架：在同一联合状态空间内同时输运面部表情和身体手势，并利用停止梯度的干净表情估计，对手势速度场施加显式的表情到手势条件依赖。该结构的独立价值仍待消融检验。
 
 英文候选表述：
 
-> To our knowledge, we present the first unified directed expression–gesture flow-matching framework that jointly transports facial-expression and gesture states while enforcing an explicit expression-to-gesture dependency through a stop-gradient clean-expression estimate.
+> We study a directed expression–gesture flow-matching architecture that jointly transports facial-expression and gesture states and conditions the gesture field on a stop-gradient clean-expression estimate. Its independent benefit remains to be established by controlled ablations.
 
 方法暂名可使用 `Directed/Triangular Expression–Gesture Flow Matching`，中文为“单向三角表情—手势联合流匹配”。这里不能声称发明了通用 triangular flow matching，只能主张其在语音驱动表情—手势联合生成中的结构设计和实证价值。
 

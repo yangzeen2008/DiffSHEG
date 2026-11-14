@@ -1,0 +1,53 @@
+# coding: utf-8
+"""Publish the one actual69-row partial model and its independent readback."""
+from pathlib import Path
+import json,subprocess,sys
+ROOT=Path(__file__).absolute().parents[1];sys.path.insert(0,str(ROOT))
+from assets import verify_e437_curvature_model_v1 as p
+from assets.finalize_e431_screen23_v1 import closed
+c=p.c;SOURCE='assets/finalize_e437_curvature_model_v1.py'
+
+def main():
+    c.framework_free();plan=p.load('CPU_plan_v1.json');r=p.load('CPU_review_v1.json');out=p.load('CPU_outcome_v1.json');built=p.build.load('actual_CPU_review_v1.json');build_out=p.build.load('actual_CPU_outcome_v1.json');model=p.build.load('actual69_partial_curvature_model_v1.json');old=p.build.prior.load('CPU_plan_v1.json')
+    c.require(r['status']=='PASS_E437_ALL69_SERIALIZED_CURVATURE_MODELS_INDEPENDENT_READBACK' and out['status']=='PASS_E437_READBACK_AND_RESOURCES_CLOSED' and not out['errors'] and built['status']=='PASS_E436_ACTUAL69_PARTIAL_CURVATURE_MODEL' and build_out['status']=='PASS_E436_CPU_AND_RESOURCES_CLOSED' and not build_out['errors'],'Actual builder and independent readback completed')
+    c.require(r['models']==69 and r['face_models']==57 and r['SO3_models']==12 and r['scalar_slope_checks']==1587 and r['unique_Gram_dot_checks']==19044 and r['full_Gram_entries_with_symmetry']==36501 and r['exact_selected_factor_dot_checks']==207 and built['Gram_constructions']==69 and built['partial_model_constructions']==1,'Complete one actual model and verification coverage')
+    exits=[closed(out['owned_cleanup']),closed(build_out['owned_cleanup'])];c.require(all(exits),'Both original worker processes exited and all resources closed')
+    for row in plan['inputs']+plan['sources']+plan['protected']:c.verify(row)
+    for key in ('exact_factor_product_binding','all_slope_binding','same_coefficient_replay_binding'):
+        b=r[key];c.require(c.snapshot(b['path'])['binding']==b,'Actual independent artifact SHA')
+    c.require(c.snapshot(model['factor_arrays_binding']['path'])['binding']==model['factor_arrays_binding'],'Actual69 factor archive')
+    replays=p.read(r['same_coefficient_replay_binding']['path'])['rows'];face=[x for x in replays if x['kind'].startswith('face')];rotation=[x for x in replays if x['kind'].startswith('SO3')]
+    c.require(len(face)==57 and len(rotation)==12 and all(x['face_numeric_parity_with_same_saved_proxy'] for x in face),'All57 face model replays verified without new point')
+    old9=p.read(old['inputs']['exact_candidate']['binding']['path'])['retained_side_violations'];c.require(len(old9)==9 and r['parameter_map_open_attempts']==built['parameter_map_open_attempts']==[],'Original9 exact failures retained; no parameter-map opens')
+    flags=sum(x['fixed_factor_prediction_violates_upper'] for x in replays);c.require(flags==16,'Original fixed coefficients remain rejected by16 model upper bounds')
+    future=p.save('next_CPU_curvature_correction_preparation_scope_v1.json',dict(status='PREPARED_CPU_CORRECTION_PROTOCOL_AND_EXECUTOR_PREPARATION_ONLY',actual69_model_binding=c.snapshot(p.build.NS+'/actual69_partial_curvature_model_v1.json')['binding'],actual69_factor_binding=model['factor_arrays_binding'],independent_readback_binding=c.snapshot(p.NS+'/CPU_review_v1.json')['binding'],all69_replay_binding=r['same_coefficient_replay_binding'],original_full_model_binding=old['inputs']['model']['binding'],original_full_arrays_binding=old['inputs']['arrays']['binding'],original_plan_binding=c.snapshot(p.build.prior.NS+'/CPU_plan_v1.json')['binding'],original23_coefficients_binding=old['inputs']['candidate']['binding'],original9_exact_failures_binding=old['inputs']['exact_candidate']['binding'],scope='CPU-only prepare ONE bounded curvature-correction candidate proposal protocol/executor from the admitted69 residual-factor models and original complete23-direction affine data. Before any solve, explicitly freeze objective, local numerical solver, all inequality signs/units, original bounds, positive lower-energy constraints and7 OR obligations, worker/parent resources, failure/no-retry behavior and independent acceptance. Use factor-based quadratic values/analytic derivatives rather than trusting rounded Gram PSD. Preserve all11970 physical obligations/native173/canonical42/floor1440/7OR; distinguish the69 modeled squared rows from the remaining2856 squared rows whose finite curvature is still unknown, and the3060 affine raw-face coordinates. No claim that a partial surrogate is a globally safe model or that the lower bounds/OR make a convex problem. Any eventual proposal must undergo full independent surrogate/exact-bound/OR review and a separately bounded complete physical-output-proxy/native review before considering a real parameter point. Do not fit curvature to observed residuals, loosen scientific caps/tolerance, drop failed constraints, choose/post-select OR witnesses, or infer real quality from proxy counts. This preparation stage does not run a solver, construct a new coefficient vector, proxy or parameter point, scan radii/margins/steps, read full parameter maps, acquire derivatives, or use GPU/network/update/training/holdout. No automatic solve or later batch.',worker_seconds=90,parent_seconds=110,CPU_RSS_bytes=2<<30,new_solves=0,new_coefficients=0,new_Gram_constructions=0,new_proxy_points=0,new_parameter_points=0,new_GPU_calls=0,new_AD_calls=0,new_updates=0,automatic_retries=0,training_authorized=False))
+    face_gap=max(abs(x['proxy_minus_factor_prediction']) for x in face);face_gate=max(abs(x['proxy_minus_factor_prediction'])/(1e-10+1e-9*abs(x['same_saved_proxy_physical_value'])) for x in face);rotation_gap=max(abs(x['proxy_minus_factor_prediction']) for x in rotation)
+    lines=['# E437 69个局部曲率模型已构建并通过独立回读','',
+        '**本次实际模型构建及写入完成，已独立验收；未求解或构造新系数、输出代理、参数点。**','',
+        '- 57个面部平方量：保存精确实数算子的二次定义，并提供带舍入的数值残差因子。','- 12个旋转相关量：保存残差Gauss-Newton近似，SO3有限几何余项仍未知，不能当完整Hessian。',
+        f'- 因子归档{model["factor_arrays_binding"]["bytes"]:,}字节，125403个残差坐标，每个有23方向因子；原归一化和方向顺序保持。','',
+        '独立核对覆盖69组形状/常量、1587个原斜率、19044个独立上三角内积及对称位置（共36501矩阵元素）、207个精确有理因子内积，并重放同一份已有系数的因子形式和矩阵多项式形式。矩阵误差按浮点操作数推导的数值界核对，没有改科学验收界值。','',
+        f'全部57个面部模型与已有物理输出代理满足原数值核对门槛，最大绝对差{face_gap:.6g}，最大差/原数值门槛{face_gate:.6g}。12个旋转模型仍有有限几何差异，所选量中最大绝对差{rotation_gap:.6g}（不同量单位不同，不能作统一质量分数）。','',
+        'Gram的精确实数半正定性来自残差因子恒等式；保存的Float64 Gram仅是数值诊断。没有用舍入矩阵特征值声称精确半正定，也没有将面部数值因子等同原算子的精确实数系数。','',
+        '同一旧系数仍触发16个模型上界超界，原9处精确系数边界失败也保留。本次不是修正成功或质量提升：真实质量147/173未重测，旧输出代理仍154/173、34/42且保护未通过。','',
+        f'构建CPU{built["CPU_seconds"]:.3f}秒，独立回读CPU{r["CPU_seconds"]:.3f}秒，两批父监督分别{build_out["parent_seconds"]:.3f}秒和{out["parent_seconds"]:.3f}秒，原进程/Job/物理句柄均关闭。未读取参数大图，无GPU/AD/求解/新点/训练，论文正文未修改。','',
+        '下一步仅CPU准备一次有界曲率修正候选的求解协议和执行器。先固定目标、求解方式、原11970物理义务/173指标/42区域/1440下限/7OR的处理与独立验收；69个平方量已建模，其余2856个平方量的有限曲率仍未知，3060原面部坐标保留仿射表达。不得把部分模型的候选直接作为真实网络可行点。下一准备阶段不自动求解。','']
+    with (p.OUT/'result_summary_zh.md').open('x',encoding='utf8') as f:f.write('\n'.join(lines))
+    summary=p.save('execution_summary_20261019_v1.json',dict(status='PASS_E437_ONE_ACTUAL69_CURVATURE_MODEL_BUILT_AND_INDEPENDENTLY_ADMITTED',actual_model_binding=c.snapshot(p.build.NS+'/actual69_partial_curvature_model_v1.json')['binding'],actual_factor_arrays_binding=model['factor_arrays_binding'],actual_build_review_binding=c.snapshot(p.build.NS+'/actual_CPU_review_v1.json')['binding'],actual_build_outcome_binding=c.snapshot(p.build.NS+'/actual_CPU_outcome_v1.json')['binding'],independent_readback_binding=c.snapshot(p.NS+'/CPU_review_v1.json')['binding'],independent_outcome_binding=c.snapshot(p.NS+'/CPU_outcome_v1.json')['binding'],next_CPU_scope_binding=future,readable_result_binding=c.snapshot(p.NS+'/result_summary_zh.md')['binding'],models=69,face_models=57,SO3_approximate_models=12,full_Gram_entries_checked=36501,original_scalar_slopes_checked=1587,exact_selected_factor_products=207,original_fixed_coefficients_model_upper_failures=16,original_exact9_failures_preserved=True,original_quality='147/173',real_quality_reevaluated=False,output_proxy_quality_not_model_quality=True,original_process_exits=exits,new_coefficients=0,new_solves=0,new_proxy_points=0,new_parameter_points=0,new_GPU_calls=0,new_AD_calls=0,new_updates=0,training_authorized=False,paper_files_edited=False))
+    notice=('> **2026-10-19 E437实际69曲率模型构建与独立回读完成**：57面部二次定义+12旋转Gauss-Newton残差模型已写入24.46MB归档；125403残差坐标/23方向、1587原斜率、36501矩阵元素和207精确有理内积核对通过。57面部模型重放既有代理在原数值门槛内，旋转几何余项仍未知；旧系数仍16上界超界、原9精确失败保留。构建CPU9.093秒/独立回读12.375秒、两批资源闭；无求解/新系数/点/GPU/训练，真实质量147/173未重测。下一只CPU准备单次曲率修正候选求解协议与执行器，原门保持、不自动求解。见[构建与独立回读](logs/e437_curvature_model_readback_20261019/result_summary_zh.md)。')
+    changed=[]
+    for name in ['PROGRESS.md','PAPER_WORKBENCH.md','paper-workbench/tasks.md']:
+        path=ROOT/name;body=path.read_text('utf8');c.require('E437实际69曲率模型构建与独立回读完成' not in body,'Unique delivery');pos=0 if name=='PROGRESS.md' else body.index('\n')+1;local=notice.replace('](logs/','](../logs/') if name.startswith('paper-workbench/') else notice
+        path.write_text(body[:pos]+'\n'+local+'\n\n'+body[pos:],'utf8');changed.append(name)
+    path=ROOT/'paper-workbench/experiments.md';body=path.read_text('utf8');c.require('| E-437 |' not in body,'Unique ledger');pos=body.index('| E-436 |')
+    row='| E-437 | 实际69局部曲率模型构建 | 57面部/12旋转/23方向/完整因子与Gram独立回读 | 1587斜率、36501矩阵元素、207精确内积通过；未求解 | [实际构建与回读](../logs/e437_curvature_model_readback_20261019/result_summary_zh.md) | 局部输出诊断非完整Hessian/真实质量；旧系数16失败、147/173未重测 | 下一仅CPU准备一次修正候选求解协议，保留全部原门 |\n'
+    path.write_text(body[:pos]+row+body[pos:],'utf8');changed.append('paper-workbench/experiments.md');commands=[]
+    for action in ['update','check']:
+        res=subprocess.run([str(ROOT/'.venv/Scripts/python.exe'),'-B','-X','utf8',str(ROOT/'paper-workbench/tools/workbench.py'),action],cwd=ROOT,capture_output=True,text=True,encoding='utf8',timeout=60)
+        c.require(res.returncode==0,'Workbench update/check');commands.append(dict(action=action,returncode=res.returncode,stdout=res.stdout,stderr=res.stderr))
+    c.require('broken links     : 0' in commands[0]['stdout'],'No broken links')
+    for row in plan['inputs']+plan['sources']+plan['protected']:c.verify(row)
+    receipt=p.save('post_delivery_checks_v1.json',dict(status='PASS_E437_ACTUAL_MODEL_AND_WORKBENCH_DELIVERED',summary_binding=summary,finalizer_binding=c.snapshot(SOURCE)['binding'],workbench_commands=commands,operational_bindings=[c.snapshot(n)['binding'] for n in changed+['paper-workbench/DASHBOARD.md']],original_sources_and_models_and_saved_proxy_and_manuscripts_unchanged=True))
+    c.framework_free();print(json.dumps(dict(status='PASS_E437_MODEL_DELIVERED',receipt=receipt)),flush=True)
+
+if __name__=='__main__':main()

@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import pathlib
 import shlex
+import sys
 import time
 
 import paramiko
+import numpy as np
 
 from download_long_validation_results import CONFIG_PATH, ROOT, load_connection_config
+sys.path.insert(0, str(ROOT))
+from utils.cache_versions import AXIS_ANGLE_CONVENTION, MOTION_CACHE_VERSION
 
 
 REMOTE_ROOT = "/root/DiffSHEG"
@@ -30,13 +35,18 @@ EXPECTED = {
         "motion_cache_id": "4b95d723e2764e5bba7555b867f98ee7",
     },
 }
+EXPECTED_GESTURE_LAYOUT = None
+EXPECTED_GESTURE_DIM = 141
 CODE_FILES = (
     "runner.py",
     "options/base_options.py",
     "datasets/beat.py",
+    "datasets/rotation_converter.py",
     "models/flow_matching.py",
     "trainers/ddpm_beat_trainer.py",
     "utils/cache_versions.py",
+    "utils/rotation_contract.py",
+    "utils/training_safety.py",
     "utils/hubert.py",
 )
 TRAIN_ARGS = (
@@ -81,7 +91,9 @@ TRAIN_ARGS = (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("preflight", "queue", "start", "status"))
+    parser.add_argument(
+        "action", choices=("preflight", "queue", "start", "status", "inspect")
+    )
     parser.add_argument("--port", type=int, default=48360)
     parser.add_argument("--wait-seconds", type=int, default=20)
     return parser.parse_args()
@@ -126,6 +138,12 @@ def read_json(sftp: paramiko.SFTPClient, relative: str) -> dict:
     path = f"{REMOTE_ROOT}/{relative}"
     with sftp.open(path, "r") as handle:
         return json.loads(handle.read().decode("utf-8"))
+
+
+def read_npy(sftp: paramiko.SFTPClient, relative: str) -> np.ndarray:
+    path = f"{REMOTE_ROOT}/{relative}"
+    with sftp.open(path, "rb") as handle:
+        return np.load(io.BytesIO(handle.read()), allow_pickle=False)
 
 
 def canonical_manifest_id(manifest: dict) -> str:
@@ -178,17 +196,33 @@ def validate_caches(client: paramiko.SSHClient) -> dict:
                 failures.append("facial FPS is not 15")
             if temporal.get("audio_sample_rate") != 16000:
                 failures.append("audio rate is not 16000")
-            if motion.get("cache_version") != 3:
-                failures.append("motion cache version is not 3")
+            if motion.get("cache_version") != MOTION_CACHE_VERSION:
+                failures.append(f"motion cache version is not {MOTION_CACHE_VERSION}; rebuild in a new dataset")
+            if motion.get("axis_angle_convention") != AXIS_ANGLE_CONVENTION:
+                failures.append("rotation convention mismatch")
+            if not motion.get("axis_angle_stats_id"):
+                failures.append("rotation statistics identity missing")
             if motion.get("sample_count") != expected["samples"]:
                 failures.append("motion sample count mismatch")
-            if motion.get("cache_id") != expected["motion_cache_id"]:
+            if (
+                expected.get("motion_cache_id") is not None
+                and motion.get("cache_id") != expected["motion_cache_id"]
+            ):
                 failures.append("motion cache ID mismatch")
+            if (
+                EXPECTED_GESTURE_LAYOUT is not None
+                and temporal.get("gesture_layout") != EXPECTED_GESTURE_LAYOUT
+            ):
+                failures.append("gesture layout mismatch")
             if motion.get("temporal_manifest_id") != temporal.get("manifest_id"):
                 failures.append("motion/temporal binding mismatch")
+            if motion.get("gesture_layout") != temporal.get("gesture_layout"):
+                failures.append("motion/temporal gesture layout mismatch")
             if hubert.get("sample_count") != expected["samples"]:
                 failures.append("HuBERT sample count mismatch")
-            if hubert.get("source_motion_cache_version") != 3:
+            if hubert.get("cache_version") != 3:
+                failures.append("HuBERT cache version is not 3")
+            if hubert.get("source_motion_cache_version") != MOTION_CACHE_VERSION:
                 failures.append("HuBERT source motion version mismatch")
             if hubert.get("source_motion_cache_id") != motion.get("cache_id"):
                 failures.append("HuBERT/motion binding mismatch")
@@ -199,6 +233,29 @@ def validate_caches(client: paramiko.SSHClient) -> dict:
                 "hubert_cache_version": hubert.get("cache_version"),
                 "failures": failures,
             }
+            stats = {}
+            for label, relative in {
+                "axis_angle_mean": f"{base}/axis_angle_mean.npy",
+                "axis_angle_std": f"{base}/axis_angle_std.npy",
+                "bvh_mean": f"{base}/bvh_rot/bvh_mean.npy",
+                "bvh_std": f"{base}/bvh_rot/bvh_std.npy",
+            }.items():
+                try:
+                    values = read_npy(sftp, relative)
+                except Exception as error:
+                    failures.append(f"{label} unreadable: {type(error).__name__}")
+                    continue
+                stats[label] = {
+                    "shape": list(values.shape),
+                    "finite": bool(np.isfinite(values).all()),
+                }
+                if values.shape != (EXPECTED_GESTURE_DIM,):
+                    failures.append(f"{label} shape mismatch")
+                if not np.isfinite(values).all():
+                    failures.append(f"{label} contains NaN or Inf")
+                if label.endswith("_std") and np.any(values <= 0):
+                    failures.append(f"{label} contains non-positive values")
+            report[split]["statistics"] = stats
     finally:
         sftp.close()
 
@@ -234,6 +291,47 @@ def status_snapshot(client: paramiko.SSHClient) -> str:
         f"if test -f {shlex.quote(LOG_RELATIVE)}; then "
         f"stat -c '%n %s bytes %y' {shlex.quote(LOG_RELATIVE)}; "
         f"tail -n 30 {shlex.quote(LOG_RELATIVE)}; else echo ABSENT; fi"
+    )
+    return run(client, environment(command))
+
+
+def detailed_training_snapshot(client: paramiko.SSHClient) -> str:
+    process_pattern = (
+        "[r]unner.py.*--name " + EXPERIMENT + ".*--mode train"
+    )
+    command = (
+        "echo SERVER_TIME; date -Is; "
+        f"main_pid=$(pgrep -fo {shlex.quote(process_pattern)} || true); "
+        "echo MAIN_PID=${main_pid:-ABSENT}; "
+        "if test -n \"$main_pid\"; then "
+        "ps -p \"$main_pid\" -o pid,ppid,etime,stat,%cpu,%mem,rss,cmd; "
+        "echo WORKER_COUNT=$(pgrep -P \"$main_pid\" | wc -l); fi; "
+        "echo GPU; "
+        "nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw "
+        "--format=csv,noheader; "
+        "echo COMPUTE_PROCESSES; "
+        "nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader; "
+        "echo DISK; df -h /root/autodl-tmp /root 2>/dev/null | tail -n +2; "
+        "echo QUEUE_LOG; "
+        f"tail -n 12 {shlex.quote(QUEUE_LOG_RELATIVE)} 2>/dev/null || true; "
+        "echo VALIDATION_HISTORY; "
+        f"grep -a '\\[Validation\\]' {shlex.quote(LOG_RELATIVE)} | tail -n 12 || true; "
+        "echo LATEST_TRAINING; "
+        f"grep -a '^epoch:' {shlex.quote(LOG_RELATIVE)} | tail -n 12 || true; "
+        "echo ERRORS; "
+        f"grep -aE 'Traceback|CUDA out of memory|RuntimeError|Exception|(^|[ :=])NaN([ ,]|$)|(^|[ :=])Inf([ ,]|$)' {shlex.quote(LOG_RELATIVE)} "
+        "| tail -n 20 || true; "
+        "echo CHECKPOINTS; "
+        f"if test -d {shlex.quote(MODEL_RELATIVE)}; then "
+        f"find {shlex.quote(MODEL_RELATIVE)} -maxdepth 1 -type f "
+        "-printf '%f %s bytes %TY-%Tm-%TdT%TH:%TM:%TS\\n' | sort; "
+        "else echo ABSENT; fi; "
+        "echo CONFIG_SNAPSHOTS; "
+        f"find {shlex.quote('checkpoints/beat/' + EXPERIMENT)} -maxdepth 3 -type f "
+        "\\( -name '*.txt' -o -name '*.json' -o -name '*.yaml' \\) -print 2>/dev/null | sort; "
+        "echo CONFIG_BINDINGS; "
+        f"grep -aE '^(beat_cache_name|batch_size|num_epochs|seed|motion_cache_ids|hubert_cache_bindings|n_poses|stride|axis_angle|flow_matching|fm_expression_condition|fm_solver|fm_sample_steps|fm_transition_blend|fm_release_mode|fm_prefix_condition|fm_prefix_frames|fm_future_lookahead_frames|fm_prefix_loss_free_only|fm_prefix_unconditional_prob|fm_prefix_context_noise_std|fm_eval_unconditional_samples|temporal_arm_weight|temporal_forearm_weight|temporal_free_tail_frames|temporal_free_tail_weight|temporal_boundary_prefix_frames|temporal_boundary_radius|temporal_boundary_weight|temporal_tail_loss_weight|temporal_tail_fraction):' "
+        f"{shlex.quote('checkpoints/beat/' + EXPERIMENT + '/opt.txt')} || true"
     )
     return run(client, environment(command))
 
@@ -350,8 +448,10 @@ def main() -> None:
             result = queue_after_full_validation(client)
         elif args.action == "start":
             result = start(client, args.wait_seconds)
-        else:
+        elif args.action == "status":
             result = {"snapshot": status_snapshot(client)}
+        else:
+            result = {"snapshot": detailed_training_snapshot(client)}
     finally:
         client.close()
     print("DIFFSHEG_SYNC_TRAINING=" + json.dumps(result, indent=2, ensure_ascii=False))

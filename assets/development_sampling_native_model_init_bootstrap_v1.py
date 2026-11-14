@@ -1,0 +1,641 @@
+"""E200 bound native worker observations; model authority remains a separate staged issuer."""
+from pathlib import Path
+import hashlib
+import importlib.abc
+import importlib.util
+import json
+import math
+import os
+import stat
+import sys
+import types
+import copy
+import time
+import weakref
+
+ROOT = Path(__file__).absolute().parents[1]
+NAMESPACE = 'logs/e200_native_model_init_20261011'
+OUT = ROOT / NAMESPACE
+SOURCE = 'assets/development_sampling_native_model_init_bootstrap_v1.py'
+SCHEMA = 'e200_native_model_init_protocol_v1'
+CAPS = dict(wall_seconds=900, field_calls=10000, cuda_allocated_bytes=2 << 30,
+            host_rss_bytes=8 << 30, raw_export_bytes=32 << 20)
+DIAGNOSTIC_CAPS = dict(wall_seconds=240, host_rss_bytes=4 << 30, field_calls=0)
+OUTER_WATCHDOG = dict(wall_seconds=270, host_rss_bytes=4 << 30,
+                     poll_seconds=.01, cleanup_seconds=2)
+MODEL_INIT = dict(stage_initial='TARGET_QUERY_ONLY', stage_model='MODEL_INIT_ONLY', field_calls=0,
+    expires_from_original_owner_start_seconds=240, full_job_authority=False,
+    reference_authority=False, scientific_journal_authority=False)
+
+PARENT = 'assets/development_sampling_native_model_init_parent_v1.py'
+WORKER = 'assets/development_sampling_native_model_init_worker_v1.py'
+CONTEXT_SCHEMA = 'e200_original_native_model_init_context_v1'
+READY_SCHEMA = 'e200_native_model_init_ready_v1'
+STOP_SCHEMA = 'e200_native_model_init_stop_v1'
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def identity(info):
+    return dict(device=info.st_dev, inode=info.st_ino, size=info.st_size,
+                mtime_ns=info.st_mtime_ns, ctime_ns=info.st_ctime_ns)
+
+
+def read_raw(path, maximum, *, allow_empty=False):
+    path = Path(path)
+    for member in (path, *path.parents):
+        info = member.lstat()
+        require(not member.is_symlink() and not getattr(info, 'st_file_attributes', 0) & 0x400,
+                'Plain bootstrap ancestry')
+    before = identity(path.lstat())
+    require(stat.S_ISREG(path.lstat().st_mode) and (before['size'] > 0 or allow_empty) and before['size'] <= maximum,
+            'Bounded positive bootstrap file')
+    with path.open('rb') as stream:
+        require(identity(os.fstat(stream.fileno())) == before, 'Original bootstrap open handle')
+        raw = stream.read(before['size']+1)
+        require(identity(os.fstat(stream.fileno())) == before, 'Original bootstrap handle unchanged')
+    require(identity(path.lstat()) == before and len(raw) == before['size'], 'Original bootstrap path unchanged')
+    return raw, before
+
+
+def strict_json(raw):
+    def pairs(rows):
+        value = {}
+        for key, item in rows:
+            require(key not in value, 'Duplicate metadata key')
+            value[key] = item
+        return value
+    value = json.loads(raw.decode('utf8'), object_pairs_hook=pairs,
+        parse_constant=lambda text: (_ for _ in ()).throw(ValueError('Nonfinite metadata')))
+    json.dumps(value, allow_nan=False)
+    return value
+
+
+def capture_metadata(name):
+    require(name in ('request_v1.json', 'worker_ready_v1.json', 'STOP.json'),
+            'Fixed original diagnostic metadata only')
+    raw, current = read_raw(OUT/name, 2 << 20)
+    return dict(value=strict_json(raw), identity=current,
+        binding=dict(path=NAMESPACE+'/'+name, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()))
+
+
+def publish_atomic(name, value):
+    pending_names = {'request_v1.json':'request.pending.json',
+        'worker_ready_v1.json':'worker_ready.pending.json', 'STOP.json':'STOP.pending.json'}
+    require(os.name == 'nt' and name in pending_names, 'Fixed Windows non-replacing publication')
+    from assets import development_sampling_native_reference_support_v2 as support
+    raw = (support.canonical(value)+'\n').encode('utf8')
+    require(0 < len(raw) <= 2 << 20 and support.export_bytes(OUT)+len(raw)+support.SEAL_RESERVE
+        <= CAPS['raw_export_bytes'], 'Bounded one metadata publication')
+    final, pending = OUT/name, OUT/pending_names[name]
+    try: final.lstat()
+    except FileNotFoundError: pass
+    else: raise RuntimeError('Final original metadata already exists')
+    facts = dict(accepted=False, publication_attempts=1, automatic_retries=0,
+        publication_method='EXCLUSIVE_PENDING_FSYNC_WINDOWS_NONREPLACING_RENAME',
+        pending_path=pending.relative_to(ROOT).as_posix(), final_path=final.relative_to(ROOT).as_posix(),
+        pending_fd_before_identity=None, pending_fd_after_identity=None,
+        pending_source_capture=None, final_capture=None, directory_fsync_observed=False)
+    try:
+        with pending.open('xb', buffering=0) as stream:
+            before = identity(os.fstat(stream.fileno())); facts['pending_fd_before_identity'] = before
+            require(stream.write(raw) == len(raw), 'Complete original pending write')
+            stream.flush(); os.fsync(stream.fileno())
+            after = identity(os.fstat(stream.fileno())); facts['pending_fd_after_identity'] = after
+            require((before['device'],before['inode']) == (after['device'],after['inode']),
+                    'Original pending fd remains unchanged')
+        pending_raw, pending_identity = read_raw(pending, 2 << 20)
+        require(pending_raw == raw and (pending_identity['device'],pending_identity['inode'],pending_identity['size'])
+            == (after['device'],after['inode'],len(raw)), 'Pending path joins original written fd')
+        facts['pending_source_capture'] = dict(value=strict_json(pending_raw), identity=pending_identity,
+            binding=dict(path=pending.relative_to(ROOT).as_posix(), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()))
+        os.rename(pending, final)
+        captured = capture_metadata(name); facts['final_capture'] = captured
+        require(captured['value'] == value and captured['binding']['sha256'] == hashlib.sha256(raw).hexdigest()
+            and (captured['identity']['device'],captured['identity']['inode'],captured['identity']['size'])
+            == (after['device'],after['inode'],len(raw)), 'Final name joins the original pending inode and bytes')
+        facts['accepted'] = True
+        return facts
+    except BaseException as error:
+        error.atomic_publication_observation = facts
+        raise
+
+
+def validate_context(value, protocol):
+    keys = {'schema','descriptor','owner','worker','command','job_name','query_handle',
+        'source_bindings','source_snapshot','runtime_profile','runtime_snapshot','caps'}
+    require(type(value) is dict and set(value) == keys and value['schema'] == CONTEXT_SCHEMA,
+            'Exact resource-only original context metadata')
+    require(value['source_snapshot'] == protocol['sources']
+        and value['source_bindings'] == [row['binding'] for row in protocol['sources']]
+        and value['runtime_profile'] == protocol['runtime_profile']
+        and value['runtime_snapshot'] == protocol['runtime_snapshot'] and value['caps'] == CAPS,
+        'Same exact original source/runtime/resource contracts')
+    d, owner, worker = value['descriptor'], value['owner'], value['worker']
+    descriptor_keys={'schema','backend','host_id','boot_id','frequency_hz','owner_nonce','owner_pid',
+        'owner_create_time','owner_start_tick','owner_deadline_tick','wall_seconds'}
+    require(type(d) is dict and set(d)==descriptor_keys and d['schema']=='development_sampling_owned_qpc_clock_v1'
+        and d['backend']=='WINDOWS_QPC_RAW_V1' and all(type(d[k]) is str and d[k] for k in ('host_id','boot_id'))
+        and type(d['frequency_hz']) is int and d['frequency_hz']>0
+        and type(d['wall_seconds']) is int and d['wall_seconds']==900
+        and all(type(d[k]) is int and d[k]>0 for k in ('owner_pid','owner_start_tick','owner_deadline_tick'))
+        and d['owner_deadline_tick']==d['owner_start_tick']+900*d['frequency_hz']
+        and type(d['owner_create_time']) is float and math.isfinite(d['owner_create_time'])
+        and type(d['owner_nonce']) is str and len(d['owner_nonce'])==32
+        and all(c in '0123456789abcdef' for c in d['owner_nonce']), 'Exact typed original native owner descriptor')
+    require(type(d) is dict and d['wall_seconds'] == 900 and d['owner_pid'] == owner['pid']
+        and d['owner_create_time'] == owner['create_time']
+        and worker['parent_pid'] == owner['pid'] and worker['pid'] != owner['pid']
+        and value['job_name'] == 'DUPLICATED_ORIGINAL_JOB_'+d['owner_nonce']
+        and type(value['query_handle']) is int and value['query_handle'] > 0,
+        'Original producer, direct worker and query-handle metadata join')
+    expected = [protocol['runtime_profile']['base_executable'],'-I','-S','-B',str(ROOT/WORKER),
+                '--native-model-init-worker']
+    require(value['command'] == expected, 'One direct original isolated worker command')
+    for observed in (owner,worker):
+        require(type(observed) is dict and set(observed) ==
+            {'pid','create_time','executable','parent_pid','native_create_time_100ns'}
+            and all(type(observed[key]) is int and observed[key] > 0
+                for key in ('pid','parent_pid','native_create_time_100ns'))
+            and type(observed['create_time']) is float and math.isfinite(observed['create_time'])
+            and os.path.normcase(observed['executable']) == os.path.normcase(expected[0]),
+            'Original complete native process identity')
+    return value
+
+
+def observe_active(api, process_handle, job_handle, expected, original_binding):
+    """Saved raw observations only; never constructs an execution capability."""
+    c,w,k = api
+    facts = dict(active=False, exit_code=None, pid=None, native_create_time_100ns=None,
+        in_job=False, member_ids=None, original_binding=original_binding, calls=[])
+    def call(name, args, arguments, values):
+        c.set_last_error(0)
+        returned = getattr(k,name)(*args); last = int(c.get_last_error())
+        facts['calls'].append(dict(api=name,arguments=arguments,status='RETURNED',
+            return_value=int(returned),last_error=last,values=values()))
+        require(bool(returned), 'Original native API failed: '+name)
+        return returned
+    try:
+        flags = w.DWORD()
+        call('GetHandleInformation',[w.HANDLE(process_handle),c.byref(flags)],
+             dict(handle=process_handle),lambda:dict(flags=int(flags.value)))
+        call('GetHandleInformation',[w.HANDLE(job_handle),c.byref(flags)],
+             dict(handle=job_handle),lambda:dict(flags=int(flags.value)))
+        pid = call('GetProcessId',[w.HANDLE(process_handle)],dict(handle=process_handle),lambda:{})
+        facts['pid'] = int(pid)
+        birth,exit_time,kernel,user = w.FILETIME(),w.FILETIME(),w.FILETIME(),w.FILETIME()
+        call('GetProcessTimes',[w.HANDLE(process_handle),c.byref(birth),c.byref(exit_time),c.byref(kernel),c.byref(user)],
+            dict(handle=process_handle),lambda:dict(native_create_time_100ns=(int(birth.dwHighDateTime)<<32)|int(birth.dwLowDateTime)))
+        facts['native_create_time_100ns']=(int(birth.dwHighDateTime)<<32)|int(birth.dwLowDateTime)
+        code=w.DWORD()
+        call('GetExitCodeProcess',[w.HANDLE(process_handle),c.byref(code)],dict(handle=process_handle),lambda:dict(exit_code=int(code.value)))
+        facts['exit_code']=int(code.value)
+        belongs=w.BOOL()
+        call('IsProcessInJob',[w.HANDLE(process_handle),w.HANDLE(job_handle),c.byref(belongs)],
+            dict(process_handle=process_handle,job_handle=job_handle),lambda:dict(in_job=bool(belongs.value)))
+        facts['in_job']=bool(belongs.value)
+        raw=c.create_string_buffer(8+c.sizeof(c.c_size_t)*64)
+        call('QueryInformationJobObject',[w.HANDLE(job_handle),3,raw,c.sizeof(raw),None],
+            dict(job_handle=job_handle,information_class=3),lambda:dict(assigned=int(c.c_ulong.from_buffer(raw,0).value),count=int(c.c_ulong.from_buffer(raw,4).value)))
+        assigned,count=int(c.c_ulong.from_buffer(raw,0).value),int(c.c_ulong.from_buffer(raw,4).value)
+        require(assigned==count and count<=64,'Complete bounded original Job members')
+        facts['member_ids']=sorted(int(pid) for pid in (c.c_size_t*count).from_buffer(raw,8))
+        call('GetExitCodeProcess',[w.HANDLE(process_handle),c.byref(code)],dict(handle=process_handle),lambda:dict(exit_code=int(code.value)))
+        require(facts['pid']==expected['pid'] and facts['native_create_time_100ns']==expected['native_create_time_100ns']
+            and facts['exit_code']==int(code.value)==259 and facts['in_job'] is True
+            and facts['member_ids']==[expected['pid']], 'Original same birth ACTIVE direct single Job worker')
+        facts['active']=True
+        return facts
+    except BaseException as error:
+        error.original_active_observation=facts
+        raise
+
+
+def read_source(row):
+    binding = row['binding']
+    raw, current = read_raw(ROOT / binding['path'], 1 << 20, allow_empty=binding['path']=='utils/__init__.py' and binding['bytes']==0)
+    require(current == row['identity'] and len(raw) == binding['bytes']
+        and hashlib.sha256(raw).hexdigest() == binding['sha256'], 'Original frozen source bytes/inode')
+    return raw
+
+
+MINIMUM_SOURCES = {
+    SOURCE, PARENT, WORKER,
+    'assets/development_sampling_model_init_admission_v1.py',
+    'assets/development_sampling_actual_model_monitor_v1.py',
+    'assets/development_sampling_native_gpu_target_v1.py',
+    'assets/development_sampling_native_custody_v3.py',
+    'assets/development_sampling_native_reference_support_v2.py',
+    'assets/development_sampling_qpc_contract_v1.py',
+    'assets/development_sampling_owned_clock_v1.py',
+    'assets/development_sampling_cpu_runtime_v1.py',
+    'assets/development_sampling_popen_close_v1.py',
+    'assets/development_sampling_source_bound_model_init_backend_v1.py',
+    'assets/development_sampling_inference_source_loader_v2.py',
+    'assets/prepare_development_sampling_v1.py',
+    'assets/development_sampling_full_material_v2.py',
+    'models/__init__.py', 'models/transformer.py', 'models/flow_matching.py',
+    'datasets/__init__.py', 'datasets/rotation_converter.py', 'utils/__init__.py',
+    'utils/motion_metrics.py', 'utils/rotation_repair.py', 'utils/prefix_conditioning.py',
+}
+_BOOT = None
+_REGISTER_ATTEMPTED = False
+_ENTRY = None
+_KEY = object()
+_ENTRIES = weakref.WeakKeyDictionary()
+
+
+def validate_source_rows(rows):
+    require(type(rows) is list and 0 < len(rows) <= 128, 'Bounded explicit source closure')
+    paths = []
+    for row in rows:
+        require(type(row) is dict and set(row) == {'binding','identity'}, 'Exact source row')
+        b, i = row['binding'], row['identity']
+        require(type(b) is dict and set(b) == {'path','bytes','sha256'}
+            and type(b['path']) is str and b['path'].endswith('.py')
+            and '\\' not in b['path'] and not Path(b['path']).is_absolute()
+            and '..' not in Path(b['path']).parts and Path(b['path']).as_posix() == b['path']
+            and type(b['bytes']) is int and 0 <= b['bytes'] <= 1 << 20
+            and (b['bytes'] > 0 or b['path'] == 'utils/__init__.py')
+            and type(b['sha256']) is str and len(b['sha256']) == 64
+            and all(c in '0123456789abcdef' for c in b['sha256']), 'Typed bounded source binding')
+        require(type(i) is dict and set(i) == {'device','inode','size','mtime_ns','ctime_ns'}
+            and all(type(i[k]) is int and i[k] > 0 for k in ('device','inode','mtime_ns','ctime_ns'))
+            and type(i['size']) is int and i['size'] == b['bytes'], 'Original source identity')
+        paths.append(b['path'])
+    require(paths == sorted(set(paths)) and MINIMUM_SOURCES <= set(paths), 'Sorted unique mandatory source closure')
+    require(sum(row['binding']['bytes'] for row in rows) <= 16 << 20,'Separate source raw input cap')
+    return rows
+
+
+def install_sources(rows):
+    validate_source_rows(rows)
+    name = 'assets.development_sampling_native_model_init_bootstrap_v1'
+    original = sys.modules.get(name)
+    require(original is not None and original.__dict__ is globals() and 'assets' not in sys.modules
+        and not any(n.startswith('assets.') and n != name for n in sys.modules),
+        'One canonical original raw bootstrap; fresh project namespace')
+    modules = {r['binding']['path'][:-3].replace('/','.'):r for r in rows
+               if r['binding']['path'].startswith('assets/') and not r['binding']['path'].endswith('/__init__.py')}
+    owned = {name: copy.deepcopy(modules[name]['binding'])}
+    state = dict(frameworks_enabled=False, failure=None)
+    def rejected(message):
+        if state['failure'] is None:
+            state['failure'] = dict(type='ImportError',message=message)
+        raise ImportError(message)
+    class Loader(importlib.abc.Loader):
+        def __init__(self, module_name, row): self.name,self.row = module_name,row
+        def create_module(self, spec): return None
+        def exec_module(self, module):
+            if state['failure'] is not None or self.name in owned:
+                rejected('Original project source cannot restart after failure or reload')
+            module.__file__,module.__cached__ = str(ROOT/self.row['binding']['path']),None
+            try:
+                raw = read_source(self.row)
+                exec(compile(raw,module.__file__,'exec',dont_inherit=True),module.__dict__)
+                read_source(self.row)
+                require(state['failure'] is None,'Caught source denial remains terminal')
+                owned[self.name] = copy.deepcopy(self.row['binding'])
+            except BaseException as error:
+                if state['failure'] is None:
+                    state['failure'] = dict(type=type(error).__name__,message=str(error))
+                raise
+    class Finder(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path=None, target=None):
+            head = fullname.split('.')[0]
+            if head in ('models','datasets','utils','trainers','requests','paramiko'):
+                rejected('Unbound project/training/network import refused; inference has its own raw finder')
+            if head in ('torch','numpy','cv2','tqdm','pynvml','nvidia','scipy','sklearn','einops') and not state['frameworks_enabled']:
+                rejected('Framework import requires the canonical original native worker')
+            if head != 'assets': return None
+            if state['failure'] is not None or target is not None or fullname not in modules or fullname in owned:
+                rejected('Only declared unused raw project leaves without reload')
+            return importlib.util.spec_from_file_location(fullname,str(ROOT/modules[fullname]['binding']['path']),
+                loader=Loader(fullname,modules[fullname]))
+    package = types.ModuleType('assets'); package.__path__,package.__package__ = [],'assets'
+    setattr(package,name.rsplit('.',1)[1],original); sys.modules['assets'] = package
+    finder = Finder(); finder.owned_modules,finder.state = owned,state
+    sys.meta_path.insert(0,finder)
+    return finder
+
+
+def load():
+    global _BOOT
+    require(_BOOT is None and os.name == 'nt' and sys.flags.isolated == 1
+        and sys.flags.no_site == 1 and sys.flags.dont_write_bytecode == 1,
+        'One direct isolated no-site Windows bootstrap')
+    raw,unused = read_raw(OUT/'protocol_v1.json',2 << 20); protocol = strict_json(raw)
+    protocol_binding = dict(path=NAMESPACE+'/protocol_v1.json',bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    require(protocol['schema'] == SCHEMA and protocol['caps'] == CAPS
+        and protocol['diagnostic_caps'] == DIAGNOSTIC_CAPS
+        and all(type(v) is int for v in protocol['caps'].values())
+        and all(type(v) is int for v in protocol['diagnostic_caps'].values()), 'Exact original and narrow typed caps')
+    for key,expected in (('outer_watchdog',OUTER_WATCHDOG),('model_init',MODEL_INIT)):
+        require(type(protocol[key]) is dict and set(protocol[key]) == set(expected)
+            and all(type(protocol[key][k]) is type(v) and protocol[key][k] == v for k,v in expected.items()),
+            'Immutable staged initialization and outer limits')
+    require(type(protocol['control_tests']) is int and protocol['control_tests'] == 20
+        and protocol['default_execution_changed'] is False and protocol['training_admission'] == 'NO_GO'
+        and protocol['full_gradient_scientific_completions'] == '0/2', 'No research authority or default mutation')
+    validate_source_rows(protocol['sources'])
+    require(os.environ.get('E200_NATIVE_MODEL_INIT_ONLY') == '1'
+        and os.environ.get('CUDA_VISIBLE_DEVICES') == '', 'Closed initial model-init-only environment')
+    for row in protocol['sources']: read_source(row)
+    actors = {'--native-model-init-parent':PARENT,'--native-model-init-worker':WORKER}
+    require(len(sys.argv) == 2 and sys.argv[1] in actors
+        and str(Path(sys.argv[0]).absolute()) == str(ROOT/actors[sys.argv[1]]), 'Exact direct original actor command')
+    finder = install_sources(protocol['sources'])
+    from assets import development_sampling_native_reference_support_v2 as support
+    from assets import development_sampling_cpu_runtime_v1 as runtime
+    runtime.validate_isolated_worker(protocol['runtime_profile'])
+    require(protocol['runtime_snapshot']['profile'] == protocol['runtime_profile']
+        and runtime.recheck_runtime(protocol['runtime_snapshot']), 'Original eight-file base runtime raw custody')
+    review = support.read_json(OUT/'source_peer_review_v1.json')
+    require(review['status'] == 'PASS' and not review['blocking_findings']
+        and review['sources'] == protocol['sources'] and review['protocol_binding'] == protocol_binding,
+        'Exact completed source review')
+    controls = support.read_json(OUT/'control_receipt_v1.json'); marker = support.read_json(OUT/'controls_consumed_v1.json')
+    require(marker == dict(attempt=1,automatic_retries=0,protocol_binding=protocol_binding)
+        and type(marker['attempt']) is int and type(marker['automatic_retries']) is int, 'One original controls attempt')
+    marker_raw,unused = read_raw(OUT/'controls_consumed_v1.json',128 << 10)
+    marker_binding = dict(path=NAMESPACE+'/controls_consumed_v1.json',bytes=len(marker_raw),sha256=hashlib.sha256(marker_raw).hexdigest())
+    require(controls['status'] == 'PASS' and controls['tests'] == protocol['control_tests']
+        and controls['errors'] == controls['failures'] == controls['skipped'] == 0
+        and all(type(controls[k]) is int for k in ('tests','errors','failures','skipped'))
+        and controls['protocol_binding'] == protocol_binding and controls['control_marker_binding'] == marker_binding
+        and controls['sources'] == protocol['sources'], 'All fresh bound controls first')
+    _BOOT = dict(support=support,protocol=copy.deepcopy(protocol),finder=finder,protocol_binding=protocol_binding,
+        initial_sys_path=tuple(sys.path))
+    return support,copy.deepcopy(protocol),finder
+
+
+def _record(entry, *, live=False):
+    require(type(entry) is NativeWorkerObservation and entry in _ENTRIES and entry is _ENTRY,
+        'Exact registered original current worker observation')
+    r = _ENTRIES[entry]
+    require(r['pid'] == os.getpid(), 'Original local worker process')
+    if live: require(not r['closed'] and r['failure'] is None,'Original worker observation is terminal')
+    return r
+
+
+def _identity_checks(r):
+    for row in r['protocol']['sources']:
+        p = ROOT/row['binding']['path']
+        for member in (p,*p.parents):
+            i = member.lstat()
+            require(not stat.S_ISLNK(i.st_mode) and not getattr(i,'st_file_attributes',0)&0x400,'Original plain source ancestry')
+        info = p.lstat()
+        require(stat.S_ISREG(info.st_mode) and identity(info) == row['identity'],'Original source inode/time')
+    for row in r['protocol']['runtime_snapshot']['files']:
+        p = Path(row['path']) if Path(row['path']).is_absolute() else ROOT/row['path']
+        for member in (p,*p.parents):
+            i = member.lstat()
+            require(not stat.S_ISLNK(i.st_mode) and not getattr(i,'st_file_attributes',0)&0x400,'Original plain runtime ancestry')
+        info = p.lstat()
+        require(stat.S_ISREG(info.st_mode) and (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)
+            == tuple(row[k] for k in ('device','inode','size','mtime_ns')), 'Original four-field base runtime identity')
+
+
+def _sample(r,label):
+    value = r['clock'].sample(); r['qpc'].require_domain(r['context']['descriptor'],value)
+    require(value['tick'] >= r['last_tick'],'Original worker QPC cannot regress')
+    r['last_tick'],r['last_sample'] = value['tick'],value
+    r['clock_api'] = r['native']._clock_receipt(r['clock'],value)
+    r['trace'].append(dict(stage=label,sample=copy.deepcopy(value))); r['trace'] = r['trace'][-64:]
+    deadline = min(r['context']['descriptor']['owner_deadline_tick'],
+        r['context']['descriptor']['owner_start_tick']+240*value['frequency_hz'])
+    require(value['tick'] < deadline,'Original inclusive model-init deadline expired; never renewed')
+    return value
+
+
+def _stop(r):
+    if r['stop_observation'] is not None: return True
+    try: (OUT/'STOP.json').lstat()
+    except FileNotFoundError: return False
+    captured = capture_metadata('STOP.json'); value = captured['value']; d = r['context']['descriptor']
+    require(type(value) is dict and set(value) == {'schema','owner_nonce','owner_pid','owner_native_create_time_100ns','stop'}
+        and value['schema'] == STOP_SCHEMA and value['owner_nonce'] == d['owner_nonce']
+        and type(value['owner_pid']) is int and value['owner_pid'] == r['context']['owner']['pid']
+        and type(value['owner_native_create_time_100ns']) is int
+        and value['owner_native_create_time_100ns'] == r['context']['owner']['native_create_time_100ns']
+        and value['stop'] is True, 'Exact original owner typed STOP')
+    r['stop_observation'] = dict(capture=captured,observed_sample=copy.deepcopy(r['last_sample']))
+    return True
+
+
+def _check(r,label):
+    require(type(label) is str and 0 < len(label) <= 160,'Bounded resource observation label')
+    try:
+        _sample(r,label+'_before'); _identity_checks(r)
+        allowed_paths = {*_BOOT['initial_sys_path'],str(ROOT)}
+        if r['frameworks_enabled']: allowed_paths.add(str(ROOT/'.venv/Lib/site-packages'))
+        require(all(path in allowed_paths for path in sys.path),'Only original base, canonical repository and enabled framework search paths')
+        native,api,ctx = r['native'],r['api'],r['context']; c,w,k = api
+        owner,argv,unused = native._observe_process(r['psutil'],api,ctx['owner']['pid'])
+        expected_owner = [r['protocol']['runtime_profile']['base_executable'],'-I','-S','-B',str(ROOT/PARENT),'--native-model-init-parent']
+        worker,worker_argv,rss = native._observe_process(r['psutil'],api,os.getpid())
+        require(owner == ctx['owner'] and argv == expected_owner and worker == ctx['worker']
+            and worker_argv == ctx['command'],'Original live owner/worker native births/images/argv')
+        native._in_job(api,int(k.GetCurrentProcess()),r['query'])
+        members = native._member_ids(api,r['query']); require(members == [os.getpid()],'Only original direct Job worker')
+        flags = w.DWORD(); c.set_last_error(0)
+        returned = k.GetHandleInformation(w.HANDLE(r['query']),c.byref(flags))
+        require(returned and int(flags.value) == 0,'Original non-inheritable query handle')
+        require(rss <= DIAGNOSTIC_CAPS['host_rss_bytes'],'Original worker Job RSS diagnostic cap')
+        r['peak_rss_bytes'] = max(r['peak_rss_bytes'],rss)
+        require(r['support'].export_bytes(OUT)+r['support'].SEAL_RESERVE <= CAPS['raw_export_bytes'],'Original aggregate export cap')
+        _sample(r,label+'_after')
+        require(not _stop(r),'OWNED_STOP')
+        return max(0.0,(r['context']['descriptor']['owner_start_tick']+240*r['last_sample']['frequency_hz']
+                       -r['last_sample']['tick'])/r['last_sample']['frequency_hz'])
+    except BaseException as error:
+        if r['failure'] is None: r['failure'] = dict(type=type(error).__name__,message=str(error),stage=label)
+        raise
+
+
+class NativeWorkerObservation:
+    __slots__ = ('__weakref__',)
+    def __new__(cls,key=None):
+        require(cls is NativeWorkerObservation and key is _KEY,'Only canonical current native worker registration')
+        return super().__new__(cls)
+    @property
+    def context(self): return copy.deepcopy(_record(self)['context'])
+    @property
+    def descriptor(self): return copy.deepcopy(_record(self)['context']['descriptor'])
+    @property
+    def protocol(self): return copy.deepcopy(_record(self)['protocol'])
+    def check(self,label): return _check(_record(self,live=True),label)
+    def sample(self):
+        self.check('fixed_qpc_reader'); return copy.deepcopy(_record(self)['last_sample'])
+    def cleanup_sample(self,label):
+        # This is original-clock observation only. It cannot admit a normal
+        # action, clear a failure, renew a lifetime or reopen a closed QUERY.
+        r = _record(self)
+        require(type(label) is str and 0 < len(label) <= 160,'Bounded cleanup observation label')
+        try:
+            value = r['clock'].sample(); r['qpc'].require_domain(r['context']['descriptor'],value)
+            require(value['tick'] >= r['last_tick'],'Original cleanup QPC cannot regress')
+            r['clock_api'] = r['native']._clock_receipt(r['clock'],value)
+            r['last_tick'],r['last_sample'] = value['tick'],value
+            r['trace'].append(dict(stage=label,sample=copy.deepcopy(value),cleanup_clock_observation_only=True))
+            r['trace'] = r['trace'][-64:]
+            return copy.deepcopy(value)
+        except BaseException as error:
+            fact = dict(type=type(error).__name__,message=str(error),stage=label)
+            r['cleanup_clock_failures'].append(fact)
+            if r['failure'] is None: r['failure'] = copy.deepcopy(fact)
+            raise
+    def host_rss(self):
+        self.check('fixed_job_rss_reader'); return _record(self)['peak_rss_bytes']
+    def stop_requested(self):
+        r = _record(self,live=True); self.check('fixed_stop_reader'); return r['stop_observation'] is not None
+    def recheck_inputs(self):
+        r = _record(self,live=True); self.check('terminal_original_raw_before')
+        for row in r['protocol']['sources']:
+            self.check('terminal_source_raw'); read_source(row)
+        require(r['runtime'].recheck_runtime(r['protocol']['runtime_snapshot']),'Terminal original runtime raw SHA')
+        self.check('terminal_original_raw_after'); r['terminal_raw_rechecked'] = True
+        return True
+    def receipt(self):
+        r = _record(self)
+        return copy.deepcopy(dict(schema='e200_native_worker_observation_v1',context=r['context'],
+            request_capture=r['request_capture'],registered=True,registration_attempts=1,
+            failure=r['failure'],closed=r['closed'],query_close=r['query_close'],
+            original_query_observation=r['query_observation'],process_observation=r['process_observation'],
+            runtime_load_receipt=r['runtime_load_receipt'],first_sample=r['first_sample'],last_sample=r['last_sample'],
+            clock_api=r['clock_api'],clock_trace=r['trace'],temporary_close_failure=r.get('temporary_close_failure'),
+            cleanup_clock_failures=r['cleanup_clock_failures'],
+            peak_host_rss_bytes=r['peak_rss_bytes'],stop_observation=r['stop_observation'],
+            frameworks_enabled=r['frameworks_enabled'],source_runtime_full_sha_at_registration=True,
+            periodic_source_identity_fields=['device','inode','size','mtime_ns','ctime_ns'],
+            periodic_runtime_identity_fields=['device','inode','size','mtime_ns'],
+            terminal_raw_rechecked=r['terminal_raw_rechecked'],base_runtime_only=True,
+            framework_dll_abi_closure_complete=False,model_authority=False,full_job_authority=False,
+            reference_authority=False,scientific_journal_authority=False,lifetime_renewed=False))
+
+
+def register_current_worker():
+    global _REGISTER_ATTEMPTED,_ENTRY
+    require(_BOOT is not None and not _REGISTER_ATTEMPTED and len(sys.argv) == 2
+        and sys.argv[1] == '--native-model-init-worker','One canonical current worker registration')
+    _REGISTER_ATTEMPTED = True
+    from assets import development_sampling_qpc_contract_v1 as qpc
+    from assets import development_sampling_cpu_runtime_v1 as runtime
+    from assets import development_sampling_native_custody_v3 as native
+    support,protocol = _BOOT['support'],_BOOT['protocol']
+    clock = qpc.clock_module().NativeQPC(); first = clock.sample(); last = first['tick']
+    while True:
+        value = clock.sample()
+        require(all(value[k] == first[k] for k in ('backend','host_id','boot_id','frequency_hz'))
+            and last <= value['tick'] < first['tick']+15*first['frequency_hz'],'Original 15-second request startup')
+        last = value['tick']
+        try: (OUT/'request_v1.json').lstat()
+        except FileNotFoundError: time.sleep(.01); continue
+        break
+    support.publish(OUT/'worker_attempt_consumed_v1.json',dict(attempt=1,retries=0,model_init_only=True,field_calls=0))
+    captured = capture_metadata('request_v1.json'); context = captured['value']; validate_context(context,protocol)
+    require(context['worker']['pid'] == os.getpid() and context['worker']['parent_pid'] == os.getppid(),
+        'Original same direct current worker request')
+    for row in protocol['sources']: read_source(row)
+    profile = runtime.validate_isolated_worker(protocol['runtime_profile'])
+    require(runtime.recheck_runtime(protocol['runtime_snapshot']),'Original complete base runtime capture')
+    psutil,runtime_receipt = runtime.load_psutil(profile,protocol['runtime_snapshot'])
+    api = native._windows(); c,w,k = api; query = context['query_handle']; current = k.GetCurrentProcess()
+    # A foreign candidate never owns cleanup. Single current worker membership is verified first.
+    members = native._member_ids(api,query); native._in_job(api,int(current),query)
+    require(members == [os.getpid()],'Verified original single-worker query candidate')
+    entry = NativeWorkerObservation(_KEY); _ENTRY = entry
+    r = dict(pid=os.getpid(),support=support,protocol=copy.deepcopy(protocol),context=copy.deepcopy(context),
+        request_capture=captured,native=native,runtime=runtime,psutil=psutil,api=api,clock=clock,qpc=qpc,query=query,
+        first_sample=first,last_sample=value,last_tick=value['tick'],clock_api=native._clock_receipt(clock,value),trace=[],failure=None,closed=False,
+        query_close=None,query_observation=None,process_observation=None,runtime_load_receipt=runtime_receipt,cleanup_clock_failures=[],
+        peak_rss_bytes=0,stop_observation=None,frameworks_enabled=False,terminal_raw_rechecked=False)
+    _ENTRIES[entry] = r
+    observer = None
+    try:
+        flags = w.DWORD(); c.set_last_error(0)
+        returned = k.GetHandleInformation(w.HANDLE(query),c.byref(flags)); error = int(c.get_last_error())
+        r['query_observation'] = dict(handle=query,member_ids=members,in_job=True,flags=int(flags.value),
+            non_inheritable=int(flags.value) == 0,access_source='PARENT_ORIGINAL_DUPLICATE_HANDLE_QUERY_4',
+            independently_queried_access_rights=False,api_call=dict(api='GetHandleInformation',
+                arguments=dict(handle=query),return_value=int(returned),last_error=error,status='RETURNED'))
+        require(returned and int(flags.value) == 0,'Original query non-inheritable')
+        _check(r,'native_registration')
+        c.set_last_error(0); observer = native._checked(k.OpenProcess(0x1000,False,os.getpid()),c)
+        r['process_observation'] = observe_active(api,int(observer),query,context['worker'],None)
+        native._checked(k.CloseHandle(w.HANDLE(observer)),c); observer = None
+        return entry
+    except BaseException as error:
+        if r['failure'] is None: r['failure'] = dict(type=type(error).__name__,message=str(error),stage='registration')
+        if observer is not None:
+            try: native._checked(k.CloseHandle(w.HANDLE(observer)),c)
+            except BaseException as secondary: r['temporary_close_failure'] = dict(type=type(secondary).__name__,message=str(secondary))
+        raise
+
+
+def require_current_worker():
+    require(_ENTRY is not None,'Original current worker is not registered')
+    _ENTRY.check('require_original_current_worker'); return _ENTRY
+
+
+def current_worker_receipt():
+    return None if _ENTRY is None else _ENTRY.receipt()
+
+
+def enable_frameworks(entry):
+    r = _record(entry,live=True); entry.check('enable_frameworks_before')
+    require(not r['frameworks_enabled'],'One explicit framework path enable')
+    path = ROOT/'.venv/Lib/site-packages'
+    for member in (path,*path.parents):
+        info = member.lstat()
+        require(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+            and not getattr(info,'st_file_attributes',0)&0x400,'Fixed plain framework directory and ancestors')
+    require(str(path) not in sys.path and not any(n in sys.modules for n in ('torch','numpy','models','utils','datasets')),
+        'Fresh model/framework namespace before staged path opening')
+    _BOOT['finder'].state['frameworks_enabled'] = True; sys.path.append(str(path)); r['frameworks_enabled'] = True
+    entry.check('enable_frameworks_after')
+    return dict(path=path.relative_to(ROOT).as_posix(),pth_executed=False,framework_closure_complete=False)
+
+
+def close_current_worker():
+    require(_ENTRY is not None,'Only original verified query owns cleanup')
+    r = _record(_ENTRY); require(not r['closed'],'Original worker query closes once'); r['closed'] = True
+    c,w,k = r['api']; handle = r['query']; calls=[]; failures=[]
+    facts = dict(original_handle=handle,before_query_checked=False,close_attempted=False,closed=False,
+        after_query_invalid_handle=False,after_query_last_error=None,api_calls=calls,secondary_failures=failures)
+    r['query_close'] = facts
+    def observe(name,args,arguments,values):
+        c.set_last_error(0); result = getattr(k,name)(*args); error = int(c.get_last_error())
+        calls.append(dict(api=name,arguments=arguments,status='RETURNED',return_value=int(result),last_error=error,values=values()))
+        return result,error
+    primary = None
+    try:
+        flags=w.DWORD(); returned,unused = observe('GetHandleInformation',[w.HANDLE(handle),c.byref(flags)],dict(handle=handle),lambda:dict(flags=int(flags.value)))
+        require(returned and int(flags.value) == 0,'Original query handle before close'); facts['before_query_checked'] = True
+    except BaseException as error: primary = error
+    try:
+        facts['close_attempted'] = True
+        returned,unused = observe('CloseHandle',[w.HANDLE(handle)],dict(handle=handle),lambda:{})
+        require(bool(returned),'Original query checked CloseHandle'); facts['closed'] = True
+    except BaseException as error:
+        if primary is None: primary = error
+        else: failures.append(dict(type=type(error).__name__,message=str(error)))
+    try:
+        flags=w.DWORD(); returned,error = observe('GetHandleInformation',[w.HANDLE(handle),c.byref(flags)],dict(handle=handle),lambda:dict(flags=int(flags.value)))
+        facts['after_query_last_error'] = error
+        require(not returned and error == 6,'Original closed query invalid-handle six'); facts['after_query_invalid_handle'] = True
+    except BaseException as error:
+        if primary is None: primary = error
+        else: failures.append(dict(type=type(error).__name__,message=str(error)))
+    if primary is not None:
+        primary.native_query_close_receipt = copy.deepcopy(facts); raise primary
+    return copy.deepcopy(facts)
+
+
+def describe():
+    return dict(status='DESCRIBE_ONLY_NO_IO',native_calls=0,process_launches=0,model_calls=0,
+        actual_authority=False,gpu_capability_issued=False,scientific_completion=False)
+

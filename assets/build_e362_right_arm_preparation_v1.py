@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+"""Freeze exactly right-arm pose pair and full62-file review; CPU only."""
+from pathlib import Path
+import ast,json,sys
+ROOT=Path(__file__).absolute().parents[1];sys.path.insert(0,str(ROOT))
+from assets import probe_e250_cold_sampling_cost_v2 as c
+SOURCE='assets/build_e362_right_arm_preparation_v1.py'
+NS='logs/e362_right_arm_preparation_20261018';OUT=ROOT/NS
+OLD='logs/e360_right_jerk_preparation_20261018_r2/'
+BASE='logs/e356_all_pose_preparation_20261018/'
+PROBE='assets/probe_e362_right_arm_v1.py';AUDIT='assets/audit_e362_right_arm_v1.py'
+STREAM='assets/right_arm_parameter_review_e362_v1.py';SCALAR='assets/right_arm_pose_scalar_e362_v1.py'
+COORD='logs/run_e362_right_arm_pipeline_20261018_v1.py';START='assets/start_e362_right_arm_v1.py'
+METRICS=['component_mse/gesture_pose/seam/right_arm','component_mse/gesture_pose/interior/right_arm']
+def read(path):return json.loads((ROOT/path).read_bytes())
+def save(name,value):
+    with (OUT/name).open('xb') as f:f.write((json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode('utf8'))
+    return c.snapshot(NS+'/'+name)['binding']
+def change(text,old,new):
+    c.require(old in text,'Expected baseline source fragment '+old[:100]);return text.replace(old,new)
+def rename(text):
+    for a,b in [('e356_all_pose','e362_right_arm'),('all_pose_parameter_review_e356','right_arm_parameter_review_e362'),('all_pose_scalar_e356','right_arm_pose_scalar_e362'),('TWO_E346_ALL_POSE','TWO_E346_RIGHT_ARM'),('TWO_ALL_POSE','TWO_RIGHT_ARM'),('PASS_NINE_E346_COVECTORS_AND_FOUR_SUPPORT_RECOVERIES_CPU_REVIEW','PASS_FOURTEEN_E346_COVECTORS_AND_SIX_SUPPORT_RECOVERIES_CPU_REVIEW'),('all57','all62'),('full57','full62'),('57-file','62-file'),('two-all-pose','two-right-arm'),('E356','E362')]:text=text.replace(a,b)
+    return text
+
+def main():
+    c.framework_free();c.require(not OUT.exists(),'Unique CPU-only right-arm preparation')
+    old=read(OLD+'protocol_v1.json');actual=read(OLD+'execution_result_20261018_v1.json');info=read(actual['parameter_information_manifest_binding']['path']);req_path='logs/e361_bilateral_jerk_interaction_20261018/next_CPU_preparation_requirements_v1.json';req=read(req_path)
+    c.require(actual['original_resources_closed'] and actual['current_direct_parameter_covectors']==12 and actual['current_metric_derivative_coverage_after']==17 and req['current_anchor_hash']==info['current_gradient_anchor_hash']==old['temporary_anchor_hash'] and req['descriptive_priority']['direct_metrics']==METRICS,'Accepted12 maps/17 metrics and named right-arm CPU scope')
+    texts={};gpu=rename((ROOT/'assets/probe_e356_all_pose_v1.py').read_text('utf8'));gpu=change(gpu,"['all_pose_seam','all_pose_interior']","['right_arm_pose_seam','right_arm_pose_interior']");gpu=gpu.replace('two ordered E346 seam scalars','two ordered right-arm pose scalars').replace('two E346 seam VJPs','two E346 right-arm pose VJPs');texts[PROBE]=gpu
+    stream=(ROOT/'assets/all_pose_parameter_review_e356_v1.py').read_text('utf8')
+    for a,b in [('==57','==62'),('range(9)','range(14)'),('np.zeros((57,9))','np.zeros((62,14))'),('np.empty((57,n)','np.empty((62,n)'),('57*coordinates*8','62*coordinates*8'),('cross.shape==(48,9) and H.shape==(9,9)','cross.shape==(48,14) and H.shape==(14,14)'),('fixed48_plus_current9','fixed48_plus_current14'),('new9_are_covectors','new14_are_covectors')]:stream=change(stream,a,b)
+    stream=stream.replace('nine same-anchor','fourteen same-anchor').replace('exact57-file','exact62-file').replace('Every57','Every62').replace('Fixed48/current9','Fixed48/current14');texts[STREAM]=stream
+    cpu=rename((ROOT/'assets/audit_e356_all_pose_v1.py').read_text('utf8'))
+    for a,b in [('existing_current7','existing_current12'),("existing['current7_maps']","existing['current12_maps']"),("existing['current7_Gram']","existing['current12_Gram']"),("existing['fixed48_to_current7_inner_products']","existing['fixed48_to_current12_inner_products']"),('len(existing)==7','len(existing)==12'),("for metric in ('component_mse/gesture_pose/full/all',):","for metric in ('component_mse/gesture_pose/full/right_arm',):"),('PASS_TWO_REAL_SEAM_NORMALS_AND_ONE_FULL_SUPPORT_IDENTITY_CPU','PASS_TWO_RIGHT_ARM_POSE_NORMALS_AND_ONE_SUPPORT_IDENTITY_CPU'),('expected_full_files=57','expected_full_files=62'),('71155254144','77396943104'),('FROZEN_FIXED48_CURRENT9_FULL57_FILE_REVIEW_AND_FOUR_RECOVERIES','FROZEN_FIXED48_CURRENT14_FULL62_FILE_REVIEW_AND_SIX_RECOVERIES'),('H=products[48:57]','H=products[48:62]'),('H[:7,:7]','H[:12,:12]'),('cross[:,:7]','cross[:,:12]'),("W=np.vstack([np.eye(9),[0.,.95,0.,.05,0.,0.,0.,0.,0.],[0.,0.,.95,0.,.05,0.,0.,0.,0.],[0.,0.,0.,0.,0.,.05,.95,0.,0.],[0.,0.,0.,0.,0.,0.,0.,.05,.95]])","W=np.vstack([np.eye(14),np.pad(np.asarray(existing['recovery17_from_current12'])[12:17],((0,0),(0,2))),[0.]*12+[.05,.95]])"),("np.array_equal(W[9:12,:7],np.asarray(existing['recovery10_from_current7'])[7:10]) and not np.any(W[9:12,7:])","np.array_equal(W[14:19,:12],np.asarray(existing['recovery17_from_current12'])[12:17]) and not np.any(W[14:19,12:])"),('fixed48_current9_and_recovered13_information_v1.json','fixed48_current14_and_recovered20_information_v1.json'),('ACTUAL_CURRENT9_COVECTORS_FOUR_WEIGHTED_FULL_SUPPORT_DERIVATIVES','ACTUAL_CURRENT14_COVECTORS_SIX_WEIGHTED_FULL_SUPPORT_DERIVATIVES'),('current9_maps=maps,current13_metrics=metrics,current9_Gram=H.tolist(),fixed48_to_current9_inner_products=cross.tolist(),recovery13_from_current9=W.tolist(),recovered13_Gram=(W@H@W.T).tolist(),fixed48_to_recovered13_inner_products=(cross@W.T).tolist()','current14_maps=maps,current20_metrics=metrics,current14_Gram=H.tolist(),fixed48_to_current14_inner_products=cross.tolist(),recovery20_from_current14=W.tolist(),recovered20_Gram=(W@H@W.T).tolist(),fixed48_to_recovered20_inner_products=(cross@W.T).tolist()'),('all_current9_maps=maps','all_current14_maps=maps'),('total_direct_current_covectors=9','total_direct_current_covectors=14'),('recovered_current_parameter_derivatives=4','recovered_current_parameter_derivatives=6'),('current_original_metric_derivative_coverage=13','current_original_metric_derivative_coverage=20'),('current_failed_with_derivatives=12','current_failed_with_derivatives=19'),('unmeasured_failed_derivatives=14','unmeasured_failed_derivatives=7')]:cpu=change(cpu,a,b)
+    old_metrics="metrics=protocol['existing_current12_metrics']+[x['metric'] for x in protocol['metric_specs']]+['component_mse/face_reconstruction/full/mouth_jaw','component_mse/gesture_pose/full/left_fingers','component_mse/gesture_pose/full/right_fingers','component_mse/gesture_pose/full/all']"
+    cpu=change(cpu,old_metrics,"metrics=protocol['existing_current12_metrics']+[x['metric'] for x in protocol['metric_specs']]+existing['current17_metrics'][12:17]+['component_mse/gesture_pose/full/right_arm']")
+    cpu=cpu.replace('Full raw48 fixed directions and actual3 current covectors','Full raw48 fixed directions and actual12 current covectors').replace('current7 anchor','current12 anchor').replace('accepted seven maps','accepted twelve maps').replace('Every nine full','Every fourteen full').replace('old48_and_current7','old48_and_current12').replace('Existing three support identities','Existing five support identities').replace('full reread reproduces E354 geometry','full reread reproduces E360 geometry');texts[AUDIT]=cpu
+    for src,dst in [('logs/run_e356_all_pose_pipeline_20261018_v1.py',COORD),('assets/start_e356_all_pose_v1.py',START)]:texts[dst]=rename((ROOT/src).read_text('utf8')).replace('71155254144','77396943104').replace("plan['expected_full_files']==57","plan['expected_full_files']==62")
+    baseline=(ROOT/'assets/probe_e356_all_pose_v1.py').read_text('utf8')
+    for begin,end in [('    def export_gradient(', '    def run_phase('),("                require(digest(model.state_dict())==anchor_hash",'    for label,cls in')]:c.require(gpu[gpu.index(begin):gpu.index(end,gpu.index(begin))]==baseline[baseline.index(begin):baseline.index(end,baseline.index(begin))],'Actual export and original source/RNG/object restoration unchanged')
+    for path,text in texts.items():
+        ast.parse(text)
+        with (ROOT/path).open('x',encoding='utf8',newline='\n') as f:f.write(text)
+    sources=[c.snapshot(path) for path in dict.fromkeys([r['binding']['path'] for r in old['sources']]+list(texts)+[SOURCE,SCALAR])]
+    materials=[r for r in old['materials'] if r['role'] not in ('existing_current10','current_coverage','next_requirements')]
+    for role,path in [('existing_current12',actual['parameter_information_manifest_binding']['path']),('current_coverage','logs/e361_bilateral_jerk_interaction_20261018/current173_coverage_and_remaining8_v1.json'),('next_requirements',req_path)]:materials.append(dict(role=role,**c.snapshot(path)))
+    for row in sources+materials+old['protected']:
+        if row['binding']['bytes']<4<<20:c.verify(dict(binding=row['binding'],identity=row['identity']))
+        else:c.require(c.identity(c.plain(ROOT/row['binding']['path']))==row['identity'],'Large input identity only during preparation')
+    normal=read(next(r['binding']['path'] for r in materials if r['role']=='normal_manifest'));labels=['right_arm_pose_seam','right_arm_pose_interior'];specs=[]
+    for label,key in zip(labels,METRICS):
+        index=normal['normal_order'].index(key);r=normal['rows'][index];specs.append(dict(label=label,metric=key,normal_index=index,scalar_value=r['scalar_value'],representation=r['representation'],normal_sha256=r['output_normal_sha256']))
+    OUT.mkdir();cost=save('measured_cost_and_fixed_budget_v1.json',dict(status='MEASURED_REAL_PAIR_HISTORY_FIXED15MIN_NOT_A_RUNTIME_GUARANTEE',previous_pair_result_binding=c.snapshot(OLD+'execution_result_20261018_v1.json')['binding'],historical_GPU_parent_seconds=actual['GPU_parent_seconds'],historical_CPU_seconds=actual['CPU_review_seconds'],previous_CPU_shape=[60,12],prospective_CPU_shape=[62,14],arithmetic_CPU_reference_seconds=actual['CPU_review_seconds']*(62*14)/(60*12),proposed_shared_case_seconds=900,GPU_supervisor_seconds=660,independent_GPU_hard_stop_seconds=680,CPU_seconds=180,CPU_latest_owner_second=860,cleanup_reserve_seconds=40,field_calls_per_network=3200,new_full_map_bytes=2496675584,new_CPU_full_files=62,new_CPU_full_input_bytes=77396943104,new_VJPs=2,no_runtime_or_new_parameter_graph_guarantee=True))
+    result=dict(old,status='PREPARED_TWO_E346_RIGHT_ARM_POSE_VJPS_CPU_ONLY',sources=sources,materials=materials,metric_specs=specs,metric_order=labels,VJP_order=labels,VJP_retain_graph=[True,False],existing_current12_maps=info['current12_maps'],existing_current12_metrics=info['current17_metrics'][:12],measured_cost_budget_binding=cost,parameter_VJPs=2,unique_parameter_metrics=2,field_cap=3200,expected_actual_field_calls=3200,expected_complete_parameter_files=2,expected_map_bytes=2496675584,expected_raw_arrays=30,physical_preflight='CPU_ORIGINAL_PHYSICAL_MODULE_ONLY_GPU_GRAPH_STILL_PENDING',selection_rule='Only right-arm pose seam/interior at unchanged E346; two VJPs and one native full-support recovery with .05,.95 weights; preserve all five existing support rows.',prospective_scope='Future separately accepted900sec case: two forwards/two real VJPs,62 full-file CPU review and original cleanup. CPU preparation never starts or authorizes GPU, retries, later batches, solves, new points, updates, checkpoint commits or training.')
+    for key in ('existing_current10_maps','existing_current10_metrics'):result.pop(key,None)
+    binding=save('protocol_v1.json',result);print(json.dumps(dict(status=result['status'],binding=binding,GPU_started=False)),flush=True)
+
+if __name__=='__main__':main()

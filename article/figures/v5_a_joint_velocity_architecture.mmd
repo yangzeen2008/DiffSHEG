@@ -1,0 +1,35 @@
+%% 图3-1草图：当前v5-A一次联合速度场求值；非最终排版图。
+flowchart LR
+    X["联合状态 x_tau<br/>B × 34 × 192"] --> SPLIT{"按141/51维拆分"}
+    SPLIT --> G["手势 g_tau<br/>B × 34 × 141"]
+    SPLIT --> E["表情 e_tau<br/>B × 34 × 51"]
+
+    A["音频特征<br/>B × 34 × 128"] --> AE["共享音频编码器<br/>128 → 128"]
+    A --> AC["拼接音频条件<br/>B × 34 × 256"]
+    AE --> AC
+    H["可选预训练音频特征<br/>1024 → 128"] --> EB
+    H --> GB
+    C["时间 + 说话人条件<br/>时间/身份嵌入2048维"] --> EB
+    C --> GB
+    P["已知历史及显式掩码<br/>前20帧"] --> EB
+    P --> GB
+
+    E --> EB["表情 MotionTransformer<br/>51 → 隐层512；8层 → 51"]
+    AC --> EB
+    EB --> VE["表情速度 v_E<br/>B × 34 × 51"]
+    E --> REC["e_hat0 = e_tau - tau·v_E<br/>停止梯度；已知区以条件值锚定"]
+    VE --> REC
+
+    G --> GB["手势 MotionTransformer<br/>141 → 隐层512；8层 → 141"]
+    AC --> GB
+    REC --> GB
+    GB --> VG["手势速度 v_G<br/>B × 34 × 141"]
+    VE --> OUT["拼接联合速度 v = (v_G, v_E)<br/>B × 34 × 192"]
+    VG --> OUT
+
+    classDef input fill:#e8f1ff,stroke:#3165a5,color:#111;
+    classDef branch fill:#f1edff,stroke:#6749a8,color:#111;
+    classDef stop fill:#fff1df,stroke:#bd7433,color:#111;
+    class X,A,H,C,P,G,E,AC,AE input;
+    class EB,GB,VE,VG,OUT branch;
+    class REC stop;

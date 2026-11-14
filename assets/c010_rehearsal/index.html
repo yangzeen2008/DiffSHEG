@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>协调性 · 本地演练</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><main>
+<header><span class="badge">DEBUG · 本地演练</span><span class="muted">仅检查播放与作答流程，不进入人评结果</span></header>
+<h1 id="question">正在加载问题…</h1><p class="instructions" id="instructions"></p>
+<section class="screen" aria-label="A/B同步视频"><video id="clip" preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video></section>
+<section class="toolbar"><div><button id="play" disabled>播放</button><button id="pause" disabled>暂停</button></div><span id="status" role="status" aria-live="polite">正在核对媒体…</span><span id="count">已完整播放0/3次</span></section>
+<form id="response"><fieldset id="choices" disabled><legend>你的选择</legend><div class="choices" id="options"></div></fieldset>
+<label id="reasonBox" hidden>无法判断的原因<select id="reason"><option value="">请选择原因</option><option value="audio_or_display">声音或显示问题</option><option value="movement_unreadable">动作或表情难以辨认</option><option value="instructions_unclear">不理解问题</option><option value="other">其他原因</option></select></label>
+<div class="submit"><button id="save" type="submit" disabled>保存DEBUG记录</button><span class="muted">先完整播放，再选择；“无法判断”需要填写原因。</span></div></form>
+<section id="exportBox" hidden><h2>DEBUG导出</h2><p>这是开发者接线记录，不是参与者评分。</p><pre id="export" tabindex="0"></pre></section>
+<footer>两侧共用同一音轨。可完整播放最多三次；当前只包含一条演练视频。</footer>
+</main></body></html>

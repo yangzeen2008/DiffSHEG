@@ -23,6 +23,10 @@ def quaternion_to_axis_angle(quaternions: torch.Tensor) -> torch.Tensor:
             turned anticlockwise in radians around the vector's
             direction.
     """
+    # q and -q describe the same rotation. Use the principal logarithm,
+    # otherwise switching the best-conditioned matrix candidate can introduce
+    # artificial 2*pi jumps (e.g. -89 degrees -> +269 degrees).
+    quaternions = standardize_quaternion(quaternions)
     norms = torch.norm(quaternions[..., 1:], p=2, dim=-1, keepdim=True)
     half_angles = torch.atan2(norms, quaternions[..., :1])
     angles = 2 * half_angles
@@ -39,6 +43,11 @@ def quaternion_to_axis_angle(quaternions: torch.Tensor) -> torch.Tensor:
     )
     return quaternions[..., 1:] / sin_half_angles_over_angles
 
+
+
+def standardize_quaternion(quaternions: torch.Tensor) -> torch.Tensor:
+    """Choose the equivalent quaternion with nonnegative real component."""
+    return torch.where(quaternions[..., :1] < 0, -quaternions, quaternions)
 
 
 def matrix_to_quaternion(matrix: torch.Tensor) -> torch.Tensor:
@@ -98,9 +107,10 @@ def matrix_to_quaternion(matrix: torch.Tensor) -> torch.Tensor:
     # if not for numerical problems, quat_candidates[i] should be same (up to a sign),
     # forall i; we pick the best-conditioned one (with the largest denominator)
 
-    return quat_candidates[
+    quaternion = quat_candidates[
         F.one_hot(q_abs.argmax(dim=-1), num_classes=4) > 0.5, :
     ].reshape(batch_dim + (4,))
+    return standardize_quaternion(quaternion)
 
 def _sqrt_positive_part(x: torch.Tensor) -> torch.Tensor:
     """
@@ -454,4 +464,4 @@ def rotation_6d_to_axis_angle(d6: torch.Tensor) -> torch.Tensor:
     Returns:
         Rotations in axis-angle form, shape (..., 3).
     """
-    return matrix_to_axis_angle(rotation_6d_to_matrix(d6))
+    return matrix_to_axis_angle(rotation_6d_to_matrix(d6))

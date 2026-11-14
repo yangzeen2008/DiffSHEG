@@ -1,0 +1,39 @@
+# OrderedDict夹具修复与候选保护接线CPU正例
+
+日期：2026-10-12；实验：E-235；决策：D-189；记录：R-2026-10-12-078。
+
+E235在独立新协议修正E234的夹具字典类型契约，保留原13项并新增第14项输入正负控制。完整14项在唯一真实Torch CPU现场从头执行，全部通过，0失败/错误/跳过；[实际结果](../../logs/e235_guarded_backend_wiring_cpu_20261012/actual_outcome_v1.json)、[控制原件](../../logs/e235_guarded_backend_wiring_cpu_20261012/guard_checks_result_v1.json)及[原生停止回执](../../logs/e235_guarded_backend_wiring_cpu_20261012/runtime_actual_v1.json)保存PASS_CPU_GUARDED_BACKEND_WIRING_AND_OWNED_TREE_STOP。旧E234/R077保持9PASS/1FAIL/3ERROR及physical_release=false，旧13、E233的25项和历史79项不计本轮；没有拼接旧9通过与新控制。
+
+## 有限契约修复
+
+[v2控制源](../../tests/regression/development_sampling_guarded_backend_wiring_v2_checks.py)的微型CPU哈希只允许exact dict与OrderedDict，要求字符串键、真实CPU Tensor和有限数。生产backend18、loader19及生产哈希均保留原绑定，没有把模型state_dict强转普通dict。第14项实际确认Linear.state_dict默认OrderedDict、与同tensor普通dict哈希相同、映射插入顺序不影响哈希、OrderedDict元数据与生产语义一致地忽略。
+
+该项另拒绝6种空/非允许容器、非Tensor值、非字符串键、3种NaN/正负Inf；非CPU负例使用不分配GPU内存的meta Tensor，在有限数读取前拒绝。meta仅用于输入类型负例，其余微型Tensor为CPU；不把显式facade或泛Mapping放宽作为真实state_dict兼容证明。
+
+## 全区间算法控制
+
+14项执行held backend18未改写的函数/类AST算法。成功路径的源码session、构造、state加载、加载后哈希、终态参数及哈希检查都处于ACTIVE保护，微型模型参数只读、eval且CPU，初始化与终态哈希相同。保护保持到owned handle.close，清理一次，重复close拒绝。E234未取得handle的01、08、10及未到终态的07均在本轮独立完整执行中到达目标分支。
+
+源码与构造吞掉拒绝、构造module调用、state前后hook、终态吞掉拒绝、关闭清理吞掉拒绝均保持失败；构造/handle清理主异常精确身份及清理/日志次因保存，finally恢复。10份environment forward receipt加1份loader receipt共11份恢复完整、无冲突/错误，保护区间forward body0；8次受控拒绝按phase为source_import2、model_construct2、model_load_state_dict2、model_state_dict_snapshot1、owned_cleanup1。本轮没有新的Thread.start或compile/script/trace拒绝次数证据，这些入口只由mandatory安装实体检查核验。
+
+真实loader19的_LeafLoader算法仅用于generated isolated Module及可恢复mock_recheck：缺保护/必需入口在compile前拒绝、零尝试生成叶前后门通过、捕获forward拒绝后的post门失败并阻止下一叶，原recheck及sys.modules恢复。admission顺序控制使用显式facade，没有执行真实issuer。定义期策略控制正例及8类元数据负例通过；九份实际项目源码raw只观察，六真实叶AST审核通过，两个精确方法torch.no_grad装饰器允许。实际项目叶执行0，没有完整raw-loader或真实项目导入。
+
+真实Torch 2.1.0+cu121导入一次，平台shell probe实际保护入口1次、原probe body0，原代码与绑定platform源码在进入前/退出后相等并完整恢复；无预跑shell或伪造uname cache。CUDA Python初始化标志两端false，实际GPU查询、设备构造、真实checkpoint/材料读取、项目model调用、更新均0。facade的目标/设备请求不是实际硬件就绪；候选模块整体导入、真实能力发行和native actor接线均未发生。有限保护不涵盖完整DLL/ABI闭包、GPU内部活动全程、恶意重绑定、类体提前执行、保存C/ScriptMethod别名、CodeType重建、已有compiled callable或native threads。
+
+## 实际停止与预算
+
+两份READY及持有worker PID21532、声明descendant PID18144的身份完整核验后，父进程才发出绑定协议的框架导入握手。Job原生Query读取144字节布局，flags0x2008、活动进程上限2及禁止breakaway；成功终态再次Query，配置语义保持，会计/峰值变化原始字节另存。5份进程观察、完整成员列表/RSS与146条API日志保存，没有观察到额外Job成员；不证明从未短暂创建第三PID。
+
+一次计划停止后两持有进程均signaled、exitCode231，Job完整PID列表为空；descendant query、原PI thread、PI process和Job四持有句柄各checked关闭一次。一个共享两秒窗口实测0.0343109秒，physical_release_within_2s=true只限这两个CPU进程和四句柄，不能认证完整DLL/映射内存或VRAM释放。主体观察2.5833413秒、树RSS峰值413,847,552字节（394.67578125MiB）；同步OS API仍只有观察超时，没有硬OS超时保证。
+
+3个新源（driver2/helper6/checks2）加4个保留源（backend18/loader19/两个guard）共7执行源222,286字节，19份源码观察单列，总706,639字节，非完整依赖闭包。H1107/47,940,851字节、7执行源和19观察的raw/五字段身份前后保持，包含旧E234 closed15及不可变R077。CPU独立20秒、树RSS1GiB、导出2MiB加64KiB保留和共享清理2秒不变；原owner900/diagnostic240/outer270秒、source128/单项1MiB/总16MiB、output32MiB加1MiB保留不变。
+
+原件绑定：protocol17,369字节/5f6f3495d79de3ea075c3dfc8a4ca4986388aae04a6f505a73ffb9796498f18a；actual289,235字节/a3c31f5ed3c6172a3dfb0cf9417a00d34f31645ff12bc019af69aef241a842a3；runtime152,779字节/87f35d24bfb9401b10d805342c63223b838efa6fb45fbcc2e11f3b391cd8da2d；controls71,430字节/b912742d93400b275e205192169598bb0ae5550de1a0fa83eff9cf73acce9f81。[独立实际复核](../../logs/e235_guarded_backend_wiring_cpu_20261012/actual_independent_review_v1.json)26,711字节/cbbd49d6c2402c404779ce7f89ba46b28a47431cf2b6a287e82390ceeb7c30cf，状态PASS_CPU_GUARDED_BACKEND_WIRING_ONLY；本namespace不重跑。
+
+## 论文用途与下一步
+
+工作台update/status/check --strict各一次，退出码0/0/1，三份stdout/stderr原样保存于[CLI回执](../../logs/e235_guarded_backend_wiring_cpu_20261012/workbench_check_v1.json)，三份stderr均空。27开放/215完成、扫描297份Markdown，正文标记0、断链0；strict仅列正文缺致谢及27开放任务。生成器源码保持，总览首条按E235有限正例校正；E234包装器失败的未知stderr原记录保持。
+
+本轮补齐候选初始化/状态加载/终态/清理算法的CPU可执行证据，排除真实Torch输入契约兼容缺陷，为同权重、同音频25/50步成本实验准备执行链；没有新增动作/表情质量、加速比或梯度等价科学结果。正式正文仍88,504字节/SHA256 35f5e0aa4233a2fb225256a0556f4e19e29c68705f6bc8b5a210fdc87112e17a；quality NOT_EVALUATED、formal NOT_SET、完整梯度0/2、训练NO_GO。
+
+下一步直接接实际native入口，迁移必要九role及compiler/reader/producer证明闭环，保留不依赖代际的owned/STOP/custody/guard等组件；补真实令牌消费与关闭后的guard/platform恢复回执门。当前worker17/bootstrap17仍选backend17/loader18；compiler7要求actor源码ACTfalse、actor入口却要求ACTtrue，producer3固定native_execution_authorized=false，现有staged协议没有真实激活正例。不能事后翻bool、别名替换模块或借旧proof绕过源码绑定；应在独立新source/protocol实现默认禁用的可核验有界入口，再做当前源码CPU proof、fresh producer及四reader复核，最后按原预算零forward真实模型初始化。真实native角色图仍按原角色上限3验收，不能套用本轮专用两CPU进程及Job上限2。E229 ACTfalse及预留namespace缺失保持；完整50步reference、25/50 GPU成本及两组完整梯度仍待。

@@ -12,9 +12,9 @@ import paramiko
 
 ROOT = pathlib.Path(r"F:\study\DiffSHEG")
 CONFIG_PATH = ROOT / "deploy_diffsheg.py"
-REMOTE_PATH = "/root/DiffSHEG/checkpoints/beat/beat_FM_aa_x0_aligned_v1/model/pck_best.tar"
-LOCAL_PATH = ROOT / "checkpoints/beat/beat_FM_aa_x0_aligned_v1/model/pck_best.tar"
-EXPECTED_SHA256 = "0502df5330062b57ecf2b191841f0b478f6642b093f9e83bd5ecb230c88c061f"
+REMOTE_PATH = "/root/DiffSHEG/checkpoints/beat/beat_FM_aa_x0_aligned_sync_v1/model/pck_best.tar"
+LOCAL_PATH = ROOT / "checkpoints/beat/beat_FM_aa_x0_aligned_sync_v1/model/pck_best.tar"
+EXPECTED_SHA256 = "0d1583893d35a2b570852f3fb1f4d94a0a31fd03ac96d4e658e2078e7f61670e"
 REQUIRED_CONFIG = {"HOST", "PORT", "USER", "PASS"}
 CURRENT_SSH_PORT = 48360
 

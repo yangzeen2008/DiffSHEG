@@ -19,6 +19,7 @@ import lmdb
 from pathlib import Path
 from tqdm import tqdm
 from utils.hubert import HUBERT_CACHE_VERSION
+from utils.audio_conditioning import extract_hubert_batch
 from utils.cache_versions import MOTION_CACHE_VERSION, MOTION_MANIFEST_NAME
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -92,25 +93,7 @@ def _load_audio_batch(environment, indices):
 
 @torch.no_grad()
 def _extract_batch(audio_batch, processor, model, device):
-    processed = processor(
-        audio_batch,
-        return_tensors="pt",
-        sampling_rate=AUDIO_FPS,
-        padding=True,
-    )
-    model_inputs = {
-        key: value.to(device)
-        for key, value in processed.items()
-        if key in ("input_values", "attention_mask")
-    }
-    hidden = model(**model_inputs).last_hidden_state.cpu().numpy()
-    features = []
-    for row, audio in zip(hidden, audio_batch):
-        feature_length = int(
-            model._get_feat_extract_output_lengths(torch.tensor(len(audio))).item()
-        )
-        features.append(row[:feature_length].astype(np.float32, copy=False))
-    return features
+    return extract_hubert_batch(audio_batch, processor, model, device)
 
 
 def build_split(split, processor, model, batch_size=8, force=False):

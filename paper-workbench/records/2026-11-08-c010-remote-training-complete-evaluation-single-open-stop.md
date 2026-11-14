@@ -1,0 +1,19 @@
+# 远端两组完整训练完成与评价首次源文件打开STOP
+
+当前科学事实：I/AT各从同原E9/Adam1510独立恢复，原九项/FP32/LR2e-5/clip0.5和epochs10–14均完整完成。两份REAL_BRANCH_HOOKS原生回执及API各3010根前向、3010完整VJP、755 clip/Adam更新，终态Adam2265，possible_partial_step=false；合计6020前向/6020VJP/1510认证更新，十个完整epoch快照。它们是学习执行证据，尚不是动作质量收益；当前生成0、评分0、新质量证据0。
+
+同一v4运行在评价安装原归档源码时STOP，训练不撤销也不重跑。直接日志EVALUATE_CONTROL/stdout.txt显示Path.open('xb')进入Path._opener后重复open审计，第二次发现create_once lease已登记，即使文件仍不存在也拒绝“Create-once output cannot overwrite or retry”。评价隔离根的EvaluationIO.install直接走克隆的OwnedTrainingIO安装体，绕过继承的WindowsPathlibSingleOpen.install兼容前缀。此时尚未导入生产模型/进入生成或评分；不是quality gate负结果。外层“Worker exit and current measured telemetry required”和owner完成断言仅是后续监督错误，不能用其代替直接原因。
+
+同scope的独立CPU验证真实复现了原入口一次新源文件open仍拒绝，且文件不存在但lease已登记。修复只在新评价IO入口显式执行原兼容处理的精确AST前缀，随后仍运行原隔离根安装体。实际CPU文件创建通过；重复创建、覆盖、提前标签读取、未知输出、检查点写、文件容量六项保护均继续拒绝，两actor原生退出0并按创建时间复核退出。无Torch/NumPy/模型/数组读取，属于必要工程控制，非科学评价。原67源没有修改；独立新scope/owner/CPU入口共3文件加入，70当前绑定。旧STOP/claim/源码/raw null均保留。
+
+I、AT和评价三个阶段各3登记身份均由原监督按创建时间确认退出。另一次独立只读远端probe重查这9身份、研究owner275720/1794062236.8697464、外层launcher275108/1794062236.8590957，均不存活；本地controller30724/1794062219.9068也已退出，会话69244原生退出1。probe逐字节完整重哈希原E9及十个快照，11文件大小/SHA与冻结父点和真实训练回执均完全一致，耗时14.015999999945052秒；probe288396/1794067550.6393049原生退出0、随后创建身份复核退出。没有反序列化权重。最初bare-x SFTP控制文件因Paramiko缺write标志而创建空文件后拒绝写，未启动probe，空文件保留；改用wx的新控制文件后上述独立复核完成。原训练快照保留不移动、不复制，不读取历史封存输出。
+
+预算原样记账：v4实际4853.5629999999655秒，加此前22.81299999996554秒，原owner累计4876.375999999931秒。上述退出后SHA读取再保守消费14.015999999945052秒，当前总消费4890.391999999876秒，原10800秒余额5909.608000000124秒。评价已实际消费由原claim/contract/owner原始monotonic相减得3.7969999999040738秒；下一评价/SETUP起点回溯该耗时，因此原4200余额4196.203000000096秒，180秒SETUP也不重授。各训练已完成，不新增训练预算。原32GiB共享额度必须把旧训练family和新评价family合计，不能各给32；软件/input/原评价子限、RSS16/CUDA10/11/checkpoint3GiB及全部质量代价门保持。
+
+已完成同一接续工作单元的可执行交付：assets/c010_completed_training_evaluation_once_lan_v1.py只接受评价角色；completed_training_evaluation_scope_v1.py只为新输出family桥接已完成旧训练的真实e014来源，保留旧family/快照path/SHA/closure身份；CPU入口仍为30个原评分器和一次JSON消费者。原evaluation_port、child、grant、run_stage数值/监督代码对象复用，原all30/24768前向/五核心/2890成本及e014固定不改。新owner在结束时再次全文件SHA复核11文件，并强制RNG/flags及31 CPU自然退出原门。新共享quota观察两个family总量32GiB，旧root包含STOP只读，不删除/清除旧STOP。局部元数据/假时钟/假尺寸控制验证来源边界、不可训练、累计截止及合计额度反例，真实PowerShell仅解析新launch脚本退出0；未运行新模型或研究角色。
+
+下一轮直接执行 .venv\Scripts\python.exe -B -X utf8 tools\lan-training-setup\Continue-Lan-Evaluation-v1.py。这是同一次已授权完整对照剩余评价，非新训练/新批次；本真实失败轮不再次启动研究。新正式root logs/c010_completed_training_evaluation_real_LAN_20261108_once_v1尚不存在、无claim/grant；新的本地launcher claim也不存在。只传3个新入口和4个小型控制元数据，经同一固定主机SSH/SFTP及双端SHA，不重装环境、不重传大输入。若接续运行已经存在，只续接其session，绝不重复启动。若完整原质量门给负结果，保留全部收益退化，不修阈值或自动重训。
+
+证据：logs/c010_lan_offline_delivery_20261107_v1/remote_owner_result_v4.json、v4_evaluation_stop_worker_readback.json、v4_evaluation_contract_readback.json、v4_final_sha_exit_readback.json；logs/c010_completed_training_evaluation_CPU_20261108_v1/下single_open_result.json、continuation_control_result.json、definition.json、start_AUTHORIZED.json和continuation_preparation.json。RNG/flags没有当前完整评价终态认证，保持未知，不把原代码finally存在当观察成功。
+
+本轮消除了评价首次源文件打开的直接工程原因并交付完整可执行评价接续，真实训练增量为此前同一运行AT完成后的755（两组累计1510）；新增生成/评分/质量证据均0。

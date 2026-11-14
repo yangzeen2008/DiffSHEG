@@ -14,6 +14,7 @@ import time
 import os
 import pickle
 from torch.nn.utils import weight_norm
+from utils.prefix_conditioning import normalize_prefix_condition
 
 # Periodic Positional Encoding
 class PeriodicPositionalEncoding(nn.Module):
@@ -426,6 +427,16 @@ class MotionTransformer(nn.Module):
                 
         # Input Embedding
         self.joint_embed = nn.Linear(self.input_feats, latent_dim)
+        if bool(getattr(self.opt, 'fm_prefix_condition', False)):
+            # Clean known motion is a separate condition.  The final mask
+            # channel distinguishes a genuine zero rotation from an unknown
+            # future frame, so the network does not have to infer the
+            # inpainting boundary from values alone.
+            self.prefix_context_embed = nn.Sequential(
+                nn.Linear(self.input_feats + 1, latent_dim),
+                nn.SiLU(),
+                nn.Linear(latent_dim, latent_dim),
+            )
 
         if self.opt.separate != None:
             self.up_proj = nn.Linear(self.opt.lower_dim, self.opt.higher_dim)
@@ -564,6 +575,15 @@ class MotionTransformer(nn.Module):
 
         # B, T, latent_dim
         h = self.joint_embed(x)
+        if bool(getattr(self.opt, 'fm_prefix_condition', False)):
+            prefix_condition = normalize_prefix_condition(x, y)
+            prefix_gt = prefix_condition['gt']
+            prefix_mask = prefix_condition['outpainting_mask']
+            known = prefix_mask.all(dim=-1, keepdim=True)
+            context = torch.where(prefix_mask, prefix_gt, torch.zeros_like(prefix_gt))
+            h = h + self.prefix_context_embed(
+                torch.cat((context, known.to(dtype=x.dtype)), dim=-1)
+            )
         
         # add positional embedding to gesture seq
         if pe_type == 'learnable':
@@ -725,7 +745,7 @@ class UniDiffuser(nn.Module):
     
     
     
-    def forward(self, x, timesteps, sqrt_alphas=None, audio_emb=None, length=None, person_id=None, add_cond={}, pe_type="learnable", y=None):
+    def _forward_impl(self, x, timesteps, sqrt_alphas=None, audio_emb=None, length=None, person_id=None, add_cond={}, pe_type="learnable", y=None):
         
         emb = self.time_embed(timestep_embedding(timesteps, self.latent_dim))
         B, T = x.shape[0], x.shape[1]
@@ -739,9 +759,23 @@ class UniDiffuser(nn.Module):
         audio_emb = torch.cat((audio_emb, audio_feat), dim=-1)
 
         gesture, expression = torch.split(x, self.opt.split_pos, dim=-1)
+
+        gesture_y = expression_y = y
+        if bool(getattr(self.opt, 'fm_prefix_condition', False)):
+            prefix_condition = normalize_prefix_condition(x, y)
+            prefix_gt = prefix_condition['gt']
+            prefix_mask = prefix_condition['outpainting_mask']
+            gesture_gt, expression_gt = torch.split(
+                prefix_gt, self.opt.split_pos, dim=-1
+            )
+            gesture_mask, expression_mask = torch.split(
+                prefix_mask, self.opt.split_pos, dim=-1
+            )
+            gesture_y = {'gt': gesture_gt, 'outpainting_mask': gesture_mask}
+            expression_y = {'gt': expression_gt, 'outpainting_mask': expression_mask}
         
         self.opt.expression_only = True
-        exp_noise_t = self.encoder_exp(expression, timesteps, audio_emb, length, person_id, add_cond, pe_type, y, block="expression")
+        exp_noise_t = self.encoder_exp(expression, timesteps, audio_emb, length, person_id, add_cond, pe_type, expression_y, block="expression")
         self.opt.expression_only = False
 
         
@@ -763,6 +797,15 @@ class UniDiffuser(nn.Module):
                     expression.shape[0], *([1] * (expression.ndim - 1))
                 )
                 expr_cond = (expression - t_expand * exp_noise_t).detach()
+                if bool(getattr(self.opt, 'fm_prefix_condition', False)):
+                    # Known outputs are excluded from the prediction loss.
+                    # Never use their unsupervised reconstruction as a gesture
+                    # condition; only unknown future frames are predictions.
+                    expr_cond = torch.where(
+                        expression_y['outpainting_mask'],
+                        expression_y['gt'].detach(),
+                        expr_cond,
+                    )
         audio_emb = torch.cat((audio_emb, expr_cond), dim=-1)
         
         
@@ -776,7 +819,7 @@ class UniDiffuser(nn.Module):
             add_cond = {} # TODO: consider other conditions
 
         
-        ges_noise_t = self.encoder_ges(gesture, timesteps, audio_emb, length, person_id, add_cond, pe_type, y, block="gesture")
+        ges_noise_t = self.encoder_ges(gesture, timesteps, audio_emb, length, person_id, add_cond, pe_type, gesture_y, block="gesture")
         self.opt.expCondition_gesture_only = None
         self.opt.gesture_only = False
 
@@ -784,4 +827,23 @@ class UniDiffuser(nn.Module):
         x = torch.cat((ges_noise_t, exp_noise_t), dim=-1)
         
         return x
-    
+
+    def forward(self, x, timesteps, sqrt_alphas=None, audio_emb=None, length=None, person_id=None, add_cond={}, pe_type="learnable", y=None):
+        # The two branches share opt and temporarily switch its mode flags.
+        # Non-reentrant checkpoint can stop replay before _forward_impl reaches
+        # its own resets, so restore the caller's state on every exit path.
+        saved_modes = (
+            self.opt.expression_only,
+            self.opt.expCondition_gesture_only,
+            self.opt.gesture_only,
+        )
+        try:
+            return self._forward_impl(
+                x, timesteps, sqrt_alphas=sqrt_alphas, audio_emb=audio_emb,
+                length=length, person_id=person_id, add_cond=add_cond,
+                pe_type=pe_type, y=y,
+            )
+        finally:
+            (self.opt.expression_only,
+             self.opt.expCondition_gesture_only,
+             self.opt.gesture_only) = saved_modes

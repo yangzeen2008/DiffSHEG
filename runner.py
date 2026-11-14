@@ -11,6 +11,7 @@ from models import MotionTransformer, UniDiffuser
 from trainers import DDPMTrainer_beat, DDPMTrainer_show, DDPMTrainer
 from datasets import ShowDataset
 from utils.test_selection import IndexedDatasetView, parse_test_window_ranges
+from utils.prefix_conditioning import validate_prefix_configuration
 
 from mmcv.runner import get_dist_info, init_dist
 from mmcv.parallel import MMDistributedDataParallel, MMDataParallel
@@ -99,6 +100,53 @@ def validate_beat_training_data(dataset, opt, sample_count=8):
         )
 
 
+def validate_beat_prefix_options(opt, stride=None):
+    """Validate the root-motion contract before creating run directories."""
+    if opt.n_poses not in (34, 150):
+        raise ValueError("BEAT --n_poses must be 34 or 150")
+    stride = int(stride if stride is not None else (10 if opt.n_poses == 34 else 50))
+    prefix_enabled = bool(getattr(opt, 'fm_prefix_condition', False))
+    if prefix_enabled and not bool(getattr(opt, 'flow_matching', False)):
+        raise ValueError("--fm_prefix_condition requires --flow_matching")
+    if opt.mode == 'train' and prefix_enabled and int(opt.overlap_len) != 0:
+        raise ValueError(
+            "Prefix training requires --overlap_len 0; the trainer creates "
+            "the mixed conditional/no-prefix context internally"
+        )
+    sequential_inference = (
+        opt.mode in ("test_arbitrary_len", "test_custom_audio")
+        or getattr(opt, "sequential_test_windows", False)
+    )
+    if (
+        prefix_enabled
+        and sequential_inference
+        and int(opt.overlap_len) != int(getattr(opt, 'fm_prefix_frames', 24))
+    ):
+        raise ValueError(
+            "Sequential overlap_len must equal fm_prefix_frames after "
+            "lookahead-aware overlap resolution"
+        )
+    validate_prefix_configuration(
+        enabled=prefix_enabled,
+        n_poses=opt.n_poses,
+        stride=stride,
+        prefix_frames=int(getattr(opt, 'fm_prefix_frames', 24)),
+        free_only=bool(getattr(opt, 'fm_prefix_loss_free_only', False)),
+        unconditional_probability=float(getattr(
+            opt, 'fm_prefix_unconditional_prob', 0.0
+        )),
+        context_noise_std=float(getattr(
+            opt, 'fm_prefix_context_noise_std', 0.0
+        )),
+        eval_unconditional_samples=int(getattr(
+            opt, 'fm_eval_unconditional_samples', 0
+        )),
+        training=opt.mode in ('train', 'eval'),
+        no_fgd=bool(getattr(opt, 'no_fgd', False)),
+        lookahead_frames=int(getattr(opt, 'fm_future_lookahead_frames', 0)),
+    )
+
+
 
 def build_models(opt, dim_pose, audio_dim=128, audio_latent_dim=256, style_dim=4):
     if opt.unidiffuser:
@@ -146,6 +194,11 @@ def build_fgd_val_model(opt):
 def main():
     parser = TrainCompOptions()
     opt = parser.parse()
+    if opt.mode == 'eval' and opt.dataset_name.lower() != 'beat':
+        raise NotImplementedError('Read-only --mode eval currently supports BEAT only')
+
+    if opt.dataset_name.lower() == 'beat':
+        validate_beat_prefix_options(opt)
 
     if opt.mode == 'train' and opt.allow_legacy_motion_cache:
         raise ValueError("--allow_legacy_motion_cache is diagnostic-only and cannot be used for training")
@@ -158,6 +211,8 @@ def main():
         opt.world_size = int(os.environ["WORLD_SIZE"])
 
     opt.distributed = opt.world_size > 1 or opt.multiprocessing_distributed
+    if opt.mode == 'eval' and opt.distributed:
+        raise NotImplementedError('Read-only --mode eval currently requires a single process')
 
     if torch.cuda.is_available():
         ngpus_per_node = torch.cuda.device_count()
@@ -211,8 +266,9 @@ def main_worker(gpu_id, ngpus_per_node, opt):
     opt.meta_dir = pjoin(opt.save_root, 'meta')
 
     # if opt.rank == 0:
-    os.makedirs(opt.model_dir, exist_ok=True)
-    os.makedirs(opt.meta_dir, exist_ok=True)
+    if opt.mode != 'eval':
+        os.makedirs(opt.model_dir, exist_ok=True)
+        os.makedirs(opt.meta_dir, exist_ok=True)
     if opt.world_size > 1:
         dist.barrier()
         
@@ -276,7 +332,7 @@ def main_worker(gpu_id, ngpus_per_node, opt):
 
         if opt.n_poses == 150:
             opt.stride = 50
-        elif opt.n_poses == 34: 
+        else:
             opt.stride = 10
         from utils.window_stitching import resolve_overlap_len
         sequential_inference = (
@@ -289,17 +345,18 @@ def main_worker(gpu_id, ngpus_per_node, opt):
             opt.overlap_len,
             auto_overlap=getattr(opt, "auto_overlap", True),
             sequential=sequential_inference,
+            lookahead_frames=getattr(opt, "fm_future_lookahead_frames", 0),
         )
         if resolved_overlap != opt.overlap_len:
             print(
                 f"Auto overlap: {opt.overlap_len} -> {resolved_overlap} "
-                f"(n_poses={opt.n_poses}, stride={opt.stride})"
+                f"(n_poses={opt.n_poses}, stride={opt.stride}, "
+                f"lookahead={getattr(opt, 'fm_future_lookahead_frames', 0)})"
             )
         opt.overlap_len = resolved_overlap
         opt.pose_fps = 15
         opt.vae_length = 300
-        if opt.n_poses not in (34, 150):
-            raise ValueError("BEAT --n_poses must be 34 or 150")
+        validate_beat_prefix_options(opt, opt.stride)
         opt.new_cache = bool(getattr(opt, 'rebuild_motion_cache', False))
         opt.audio_norm = False
         opt.facial_norm = True
@@ -378,6 +435,15 @@ def main_worker(gpu_id, ngpus_per_node, opt):
         print("Motion cache preparation complete. Build the aligned HuBERT cache next.")
         return
 
+    custom_input_contract = None
+    custom_statistics = None
+    if opt.mode == 'test_custom_audio' and opt.dataset_name.lower() == 'beat':
+        from utils.custom_audio_runtime import load_custom_audio_statistics, validate_custom_audio_request
+        if opt.test_window_ranges:
+            raise ValueError('Custom audio uses its own timeline; test_window_ranges is inapplicable')
+        custom_statistics = load_custom_audio_statistics(opt)
+        custom_input_contract = validate_custom_audio_request(opt, pjoin(opt.model_dir, opt.ckpt))
+
     print("=> creating model '{}'".format(opt.model_base))
     model = build_models(opt, opt.net_dim_pose, opt.audio_dim, opt.audio_latent_dim, opt.style_dim)
 
@@ -452,6 +518,7 @@ def main_worker(gpu_id, ngpus_per_node, opt):
 
     if opt.dataset_name == 'beat':
         runner = DDPMTrainer_beat(opt, model, eval_model=eval_model)
+        runner.custom_input_contract = custom_input_contract
     elif opt.dataset_name == 'talkshow':
         runner = DDPMTrainer_show(opt, model, eval_model=eval_model)
     else:
@@ -470,36 +537,20 @@ def main_worker(gpu_id, ngpus_per_node, opt):
 
         runner.train(train_dataset, val_dataset)
     elif opt.mode == "eval":
-        # Standalone evaluation: loads val set, runs one validation epoch, prints MSE/PCK/Diversity
-        if opt.dataset_name.lower() == 'beat':
-            val_dataset = __import__(f"datasets.{opt.dataset_name}", fromlist=["something"]).BeatDataset(opt, "val")
-        elif opt.dataset_name.lower() == 'talkshow':
-            val_dataset = ShowDataset(opt, 'data/SHOW/cached_data/talkshow_val_cache')
-        
-        # Copy specified ckpt to latest.tar so resume loads it
-        import shutil
-        src = pjoin(opt.model_dir, opt.ckpt)
-        dst = pjoin(opt.model_dir, 'latest.tar')
-        if opt.ckpt != 'latest.tar':
-            shutil.copy2(src, dst)
-            print(f"Copied {opt.ckpt} -> latest.tar for eval")
-        
-        # Use the trainer's built-in load mechanism
-        opt.resume = True
-        opt.eval_every_e = 1
-        opt.num_epochs = 99999
-        opt.save_every_e = 9999
-        opt.debug = True  # 1 train batch + 1 eval batch per epoch, then break
-        
-        train_dataset = val_dataset
-        
-        print(f"Running eval with fm_sample_steps={getattr(opt, 'fm_sample_steps', 'N/A')}")
-        runner.train(train_dataset, val_dataset)
+        val_dataset = __import__(
+            f"datasets.{opt.dataset_name}", fromlist=["something"]
+        ).BeatDataset(opt, "val", build_cache=False)
+        print(f"Running read-only eval with fm_sample_steps={getattr(opt, 'fm_sample_steps', 'N/A')}")
+        metrics = runner.evaluate(val_dataset)
+        print(f"Evaluation complete: {metrics}")
 
     elif "test" in opt.mode:
         split = "val" if opt.test_on_val else "test"
         if opt.dataset_name.lower() == 'beat':
-            test_dataset = __import__(f"datasets.{opt.dataset_name}", fromlist=["something"]).BeatDataset(opt, split)
+            if opt.mode == 'test_custom_audio':
+                test_dataset = custom_statistics
+            else:
+                test_dataset = __import__(f"datasets.{opt.dataset_name}", fromlist=["something"]).BeatDataset(opt, split)
 
         elif opt.dataset_name.lower() == 'talkshow':
             test_dataset = ShowDataset(opt, 'data/SHOW/cached_data/talkshow_test_cache')

@@ -7,17 +7,22 @@ from tqdm import tqdm
 
 import datasets.rotation_converter as rot_cvt
 from utils.motion_metrics import select_axis_angle_stats
+from utils.rotation_repair import parse_joint_indices, repair_axis_angle_motion
+from utils.prefix_conditioning import normalize_prefix_condition
 
 
 class FlowMatching:
     """
-    Optimal Transport Conditional Flow Matching (OT-CFM).
+    Linear-path conditional flow matching with independent data/noise pairing.
 
     Convention:
       - x_0 = clean data,  x_1 = noise ~ N(0, I)
       - x_t = (1 - t) * x_0 + t * x_1   (t=0 → data,  t=1 → noise)
       - target vector field: v_t = x_1 - x_0  (a constant w.r.t. t!)
-      - Sampling ODE: from t=1 (noise) to t=0 (data) via Euler steps
+      - Sampling ODE: from t=1 (noise) to t=0 (data) via Euler or RK4.
+
+    The straight conditional path does not by itself solve a minibatch or
+    population-level optimal-transport coupling between noise and data.
     """
 
     def __init__(self, opt):
@@ -34,6 +39,17 @@ class FlowMatching:
         self.use_rk4 = solver == 'rk4'
         self.nfe_per_step = 4 if self.use_rk4 else 1
         self.transition_blend = max(0, int(getattr(opt, 'fm_transition_blend', 7)))
+        self.release_mode = str(getattr(opt, 'fm_release_mode', 'fixed'))
+        if self.release_mode not in {'fixed', 'full_free'}:
+            raise ValueError(f"Unsupported FM release mode: {self.release_mode}")
+        self.rotation_speed_limit_deg = max(
+            0.0, float(getattr(opt, 'fm_rotation_speed_limit_deg', 0.0))
+        )
+        self.rotation_smoothing_strength = max(
+            0.0, float(getattr(opt, 'fm_rotation_smoothing_strength', 0.0))
+        )
+        self.rotation_repair_joints = getattr(opt, 'fm_rotation_repair_joints', '')
+        self.prefix_condition = bool(getattr(opt, 'fm_prefix_condition', False))
         self.gesture_dim = int(getattr(opt, 'split_pos', 0) or 0)
         self.axis_angle_mean = None
         self.axis_angle_std = None
@@ -71,7 +87,7 @@ class FlowMatching:
 
     def training_losses(self, model, x_start, t, model_kwargs):
         """
-        Compute OT-CFM training loss for one batch.
+        Compute linear-path conditional flow-matching loss for one batch.
 
         The `t` argument from the DDPM sampler is *ignored*; we
         re-sample a continuous t ~ U[0, 1] internally, which is the
@@ -79,7 +95,13 @@ class FlowMatching:
 
         Return dict matches the interface of GaussianDiffusion.training_losses().
         """
-        x0 = x_start                            # [B, T, D]  clean data
+        x0 = x_start                            # [B, T, D]  clean future data
+        if self.prefix_condition:
+            condition = normalize_prefix_condition(x_start, model_kwargs.get('y'))
+            # Inference clamps x_t to the supplied (possibly imperfect) prefix
+            # trajectory. Use that same endpoint during context augmentation;
+            # unknown future labels remain untouched.
+            x0 = torch.where(condition['outpainting_mask'], condition['gt'].detach(), x_start)
         x1 = torch.randn_like(x0)               # [B, T, D]  noise
 
         batch_size = x0.shape[0]
@@ -93,7 +115,7 @@ class FlowMatching:
         # 1. Noisy sample via linear interpolation
         xt = (1.0 - t_expand) * x0 + t_expand * x1
 
-        # 2. Constant target vector field (OT-CFM)
+        # 2. Constant target vector field along the sampled conditional path
         target_v = x1 - x0
 
         # 3. Scale continuous t to [0, 1000] for the sinusoidal time embedding
@@ -123,6 +145,7 @@ class FlowMatching:
 
         return {
             "loss": loss,
+            "flow_time": t_continuous.detach(),
             "target": target_v,                          # predicted target (vector field)
             "pred": model_output,                        # model prediction  (vector field)
             # 1st-order velocity (motion smoothness)
@@ -156,6 +179,11 @@ class FlowMatching:
 
         b = shape[0]
         img = torch.randn(*shape, device=device)        # start: pure noise, t=1
+        conditional_model_kwargs = dict(model_kwargs)
+        if self.prefix_condition:
+            conditional_model_kwargs['y'] = normalize_prefix_condition(
+                img, model_kwargs.get('y')
+            )
 
         steps = self.sample_steps
         # t from 1.0 → 0.0
@@ -167,7 +195,7 @@ class FlowMatching:
 
         def _velocity(x, t_val):
             t_b = torch.full((b,), t_val, device=device)
-            return model(x, timesteps=t_b * 1000.0, **model_kwargs)
+            return model(x, timesteps=t_b * 1000.0, **conditional_model_kwargs)
 
         for i in iterator:
             t_curr = times[i].item()
@@ -186,6 +214,7 @@ class FlowMatching:
                 v_pred = _velocity(img, t_curr)
                 img = img + v_pred * d_t
 
+        img = self._repair_axis_angle_output(img, None)
         return img  # [B, T, D]
 
     # ------------------------------------------------------------------
@@ -229,9 +258,13 @@ class FlowMatching:
         if progress:
             iterator = tqdm(iterator, desc='FM inpaint sampling', total=steps)
 
+        conditional_model_kwargs = dict(model_kwargs)
+        if self.prefix_condition:
+            conditional_model_kwargs['y'] = normalize_prefix_condition(img, inpaint_dict)
+
         def _velocity_inpaint(x, t_val):
             t_b = torch.full((b,), t_val, device=device)
-            return model(x, timesteps=t_b * 1000.0, **model_kwargs)
+            return model(x, timesteps=t_b * 1000.0, **conditional_model_kwargs)
 
         def _apply_inpaint(x, t_val):
             if gt is not None and mask is not None:
@@ -263,7 +296,41 @@ class FlowMatching:
             img = torch.where(mask, gt, img)
             img = self._blend_inpaint_release(img, gt, mask)
 
+        img = self._repair_axis_angle_output(img, mask)
         return img  # [B, T, D]
+
+    def _repair_axis_angle_output(self, sample, mask=None):
+        """Apply optional inference-only angular safety repair."""
+        if (
+            not self._can_blend_axis_angle(sample)
+            or (
+                self.rotation_speed_limit_deg <= 0
+                and self.rotation_smoothing_strength <= 0
+            )
+        ):
+            return sample
+        joint_count = self.gesture_dim // 3
+        selected = parse_joint_indices(self.rotation_repair_joints, joint_count)
+        start_frames = [1] * sample.shape[0]
+        if mask is not None:
+            known_frames = mask.all(dim=-1)
+            for batch_index in range(sample.shape[0]):
+                prefix_len = 0
+                for frame_index in range(sample.shape[1]):
+                    if not bool(known_frames[batch_index, frame_index].item()):
+                        break
+                    prefix_len += 1
+                start_frames[batch_index] = max(1, prefix_len)
+        return repair_axis_angle_motion(
+            sample,
+            self.axis_angle_mean,
+            self.axis_angle_std,
+            gesture_dim=self.gesture_dim,
+            max_speed_degrees=self.rotation_speed_limit_deg,
+            smoothing_strength=self.rotation_smoothing_strength,
+            joint_indices=selected,
+            start_frames=start_frames,
+        )
 
     def _blend_inpaint_release(self, sample, gt, mask):
         """Blend a known prefix into free motion without long rotation arcs.
@@ -290,7 +357,12 @@ class FlowMatching:
             if prefix_len < 2 or prefix_len >= sample.shape[1]:
                 continue
 
-            blend_len = min(self.transition_blend, sample.shape[1] - prefix_len)
+            free_length = sample.shape[1] - prefix_len
+            blend_len = (
+                free_length
+                if self.release_mode == 'full_free'
+                else min(self.transition_blend, free_length)
+            )
             if blend_len <= 0:
                 continue
 

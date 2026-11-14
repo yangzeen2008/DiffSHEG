@@ -1,0 +1,387 @@
+# -*- coding: utf-8 -*-
+"""Owned actual source-reference parity and complete physical VJPs, zero updates."""
+from pathlib import Path
+import gc,importlib,importlib.abc,importlib.util,json,os,sys,time,types,uuid
+ROOT=Path(__file__).absolute().parents[1];sys.path.insert(0,str(ROOT))
+from assets import probe_e250_cold_sampling_cost_v2 as common
+snapshot,verify,require=common.snapshot,common.verify,common.require
+BASE,UUID,GPU_NAME,ENCODER=common.BASE,common.UUID,common.GPU_NAME,common.ENCODER
+SOURCE='assets/probe_e304_restoration_physical_r2.py'
+NS='logs/e304_restoration_physical_20261014_r2';OUT=ROOT/NS
+PREV='logs/e293_activity_projection_audit_20261014'
+
+
+def export_bytes():
+    return sum(x.stat().st_size for x in OUT.iterdir() if x.is_file() and
+               not x.name.endswith('_gradients.bin')) if OUT.exists() else 0
+def map_bytes():return sum(x.stat().st_size for x in OUT.glob('*_gradients.bin')) if OUT.exists() else 0
+def save(name,value):
+    raw=(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode('utf8')
+    require(len(raw)<4<<20 and export_bytes()+len(raw)+(1<<20)<=32<<20,'Metadata/export cap')
+    with (OUT/name).open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    return snapshot(NS+'/'+name)['binding']
+def load(name):return json.loads((OUT/name).read_bytes())
+def helpers():
+    unused,jobs,closer,support=common.helpers()
+    from assets import development_sampling_qpc_contract_e279_v1 as qpc
+    return qpc,jobs,closer,support
+
+
+def resource_preflight():
+    import ctypes,shutil,subprocess
+    inventory=subprocess.run(['nvidia-smi','--query-gpu=uuid,name,memory.free',
+        '--format=csv,noheader,nounits'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+    gpu=[x.strip() for x in inventory.stdout.decode().strip().split(',')]
+    require(inventory.returncode==0 and gpu[:2]==[UUID,GPU_NAME] and int(gpu[2])>=8192,'Fresh bound GPU8GiB')
+    class Memory(ctypes.Structure):
+        _fields_=[('length',ctypes.c_ulong),('load',ctypes.c_ulong)]+[(n,ctypes.c_ulonglong) for n in
+            ('total','available','page_total','page_available','virtual_total','virtual_available','extended')]
+    m=Memory();m.length=ctypes.sizeof(m)
+    require(ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)) and m.available>=16<<30,
+            'Fresh free host16GiB')
+    require(shutil.disk_usage(ROOT).free>=16<<30,'Fresh free disk16GiB')
+    return dict(gpu_inventory=inventory.stdout.decode(),free_host_bytes=m.available,
+                free_disk_bytes=shutil.disk_usage(ROOT).free)
+
+
+def prepare():
+    common.framework_free();require(not OUT.exists(),'Fresh one-case restoration collector')
+    previous=json.loads((ROOT/'logs/e301_multigroup_physical_20261014/protocol_v1.json').read_bytes())
+    materials=[row for row in previous['materials'] if row['role'] in ('checkpoint','config','bank','raw_B1')]
+    extra={'anchor_raw':'logs/e302_six_full_finite_20261014/finite_point_outputs_v1.npz',
+        'anchor_delta':'logs/e302_six_full_group_projection_20261014/six_full_group_displacement.bin',
+        'intervals':'logs/e303_activity_restoration_20261014/native_interval_bank_v1.json',
+        'merit_CPU_review':'logs/e303_activity_restoration_20261014/review_v1.json',
+        'restoration_design':'logs/e303_activity_restoration_20261014/next_parameter_restoration_design_v1.json',
+        'anchor_stop':'logs/e302_six_full_finite_20261014/candidate_stop_v1.json'}
+    for role,path in extra.items():materials.append(dict(role=role,**snapshot(path)))
+    require(json.loads((ROOT/extra['merit_CPU_review']).read_bytes())['passed_checks']==12,'Six new output functions reviewed')
+    sources=[row for row in previous['sources'] if row['binding']['path']!='assets/probe_e301_multigroup_physical_v1.py']
+    sources+=[snapshot(SOURCE),snapshot('assets/finite_activity_restoration_e303_v1.py')]
+    sources+=[snapshot(path) for path in ('.venv/Lib/site-packages/torch/nn/utils/stateless.py','.venv/Lib/site-packages/torch/nn/utils/_named_member_accessor.py')]
+    for row in sources:compile((ROOT/row['binding']['path']).read_bytes(),row['binding']['path'],'exec',dont_inherit=True)
+    protected=previous['protected']+[snapshot('article/thesis_draft_2026-10-14_multigroup_finite_boundary.md'),snapshot('article/finite_energy_decomposition_and_restoration_2026-10-14.md'),snapshot('logs/e303_finite_energy_20261014_r2/delivery_receipt_v1.json')]
+    protected+=[snapshot(path) for path in ('assets/probe_e304_restoration_physical_v1.py','logs/e304_restoration_physical_20261014/protocol_v1.json','logs/e304_restoration_physical_20261014/actual_outcome_v1.json','logs/e304_restoration_physical_20261014/STOP.json')]
+    for row in sources+materials+protected:verify({k:row[k] for k in ('binding','identity')})
+    qpc,unused,unused,unused=helpers();clock=qpc.clock_module().NativeQPC();first=clock.sample();birth,birth_seconds=common.native_birth()
+    qpc.clock_module().make_descriptor(first,owner_nonce=uuid.uuid4().hex,owner_pid=os.getpid(),owner_create_time=birth_seconds,wall_seconds=1200)
+    preflight=resource_preflight();OUT.mkdir()
+    groups=['left_arm','left_fingers','right_arm','right_fingers','mouth_jaw','other_face']
+    protocol=dict(status='PREPARED_ALL42_SIX_RESTORATION_FULL_PARAMETER_VJPS',sources=sources,materials=materials,protected=protected,
+        case=previous['case'],seed=previous['seed'],derived_encoder_hash=previous['derived_encoder_hash'],B1_hash=previous['B1_hash'],
+        owner_seconds=1200,worker_seconds=1080,watchdog_seconds=1105,host_rss_bytes=8<<30,cuda_allocated_bytes=6<<30,
+        export_bytes=32<<20,map_export_bytes=8<<30,reserve_bytes=1<<20,field_cap=6400,expected_actual_field_calls=6400,
+        parameter_VJPs=6,model_phase_order=['complete_condition'],reference_sources=previous['reference_sources'],VJP_order=groups,anatomical_groups=groups,
+        reference_definition=previous['reference_definition'],expected_internal_prefix_grad_flags=[False,True,True,True],
+        scope='full+six_original_ten_frame_blocks',activity_regions=42,new_parameter_perturbations=0,base_model_residency='CPU; original source remains CPU, only temporary complete anchor parameters/buffers reside on CUDA',
+        restoration_anchor='Only temporary archived rejected theta0+v; ordinary output must exactly equal original archived candidate',
+        optimizer_updates=0,optimizer_created=False,model_parameter_updates=0,maximum_restoration_iterations=1,
+        no_default_training_or_inference_change=True,training_authorized=False,quality='NOT_EVALUATED',physical_preflight=preflight,
+        prospective_rule='Six separate original42 violation merit VJPs at temporary anchor; no proposal or quality promotion in this collector.')
+    print(json.dumps(dict(status=protocol['status'],binding=save('protocol_v1.json',protocol))))
+
+def check(protocol):
+    for s in protocol['sources']:verify(s)
+    require(protocol['field_cap']==6400 and protocol['parameter_VJPs']==6 and protocol['owner_seconds']==1200
+        and protocol['optimizer_updates']==0 and protocol['map_export_bytes']==8<<30 and protocol['activity_regions']==42
+        and protocol['VJP_order']==['left_arm','left_fingers','right_arm','right_fingers','mouth_jaw','other_face']
+        and protocol['model_phase_order']==['complete_condition'],'Frozen all42 six actual VJPs, no step')
+
+def run():
+    import subprocess
+    common.framework_free();protocol=load('protocol_v1.json');check(protocol)
+    require(not (OUT/'run_consumed_v1.json').exists(),'Single run; no automatic retry')
+    resource_preflight()
+    qpc,jobs,closer,support=helpers();clock=qpc.clock_module().NativeQPC()
+    first=clock.sample();birth,birth_seconds=common.native_birth()
+    descriptor=qpc.clock_module().make_descriptor(first,owner_nonce=uuid.uuid4().hex,
+        owner_pid=os.getpid(),owner_create_time=birth_seconds,wall_seconds=protocol['owner_seconds'])
+    save('run_consumed_v1.json',dict(pid=os.getpid(),native_birth_100ns=birth,
+        descriptor=descriptor,attempt=1,automatic_retries=0,optimizer_updates_authorized=0,
+        scope='User continuation: the already specified one-case bounded zero-update diagnostic'))
+    started=time.monotonic();last=first['tick'];job=None;active=None;construction=None
+    peak=0;errors=[];result=None;cleanup=None
+    def budget():
+        nonlocal last,peak
+        now=clock.sample();tick=qpc.require_domain(descriptor,now)
+        require(last<=tick<descriptor['owner_deadline_tick'],'Owner deadline');last=tick
+        require(not (OUT/'STOP.json').exists(),'Owned STOP')
+        if job is not None:
+            members=job.members();require(len(members)<=3,'Owned process count')
+            rss=sum(x['rss_bytes'] for x in members.values());peak=max(peak,rss)
+            require(rss<=protocol['host_rss_bytes'],'Owned host RSS')
+        require(export_bytes()+protocol['reserve_bytes']<=protocol['export_bytes'] and
+                map_bytes()<=protocol['map_export_bytes'],'Output/map caps')
+    try:
+        try:job=jobs.create_owned_job(check=budget)
+        except BaseException as e:construction=e;raise
+        budget();start=clock.sample()
+        env=dict(os.environ,CUDA_VISIBLE_DEVICES=UUID,CUDA_DEVICE_ORDER='PCI_BUS_ID',
+            CUBLAS_WORKSPACE_CONFIG=':4096:8',MPLBACKEND='Agg',WANDB_MODE='offline')
+        command=[BASE,'-I','-S','-B','-X','utf8',str(ROOT/SOURCE),'--worker']
+        with (OUT/'stdout.txt').open('xb') as stdout,(OUT/'stderr.txt').open('xb') as stderr:
+            active=subprocess.Popen(command,cwd=ROOT,env=env,stdout=stdout,stderr=stderr,creationflags=4)
+            save('request_v1.json',dict(worker_pid=active.pid,parent_pid=os.getpid(),
+                descriptor=descriptor,case_start_sample=start,
+                case_deadline_tick=min(descriptor['owner_deadline_tick'],start['tick']+protocol['worker_seconds']*start['frequency_hz']),
+                command=command,protocol_binding=snapshot(NS+'/protocol_v1.json')['binding']))
+            job.attach_and_resume(active)
+            while active.poll() is None:
+                budget();now=clock.sample()
+                require(now['tick']<start['tick']+protocol['watchdog_seconds']*now['frequency_hz'],'Worker watchdog')
+                time.sleep(.1)
+            require(active.returncode==0,'Actual worker completion')
+            signal=support.wait_original_process_signal(active,time.monotonic()+2)
+            closed=closer.close_original_popen_handle(active);active=None
+            require(closed['physical_handle_closed'] and closed['primary_failure'] is None,'Original handle close')
+            result=load('worker_result_v1.json')
+            require(result['status']=='COMPLETE_ALL42_SIX_RESTORATION_PHYSICAL_VJPS_ZERO_UPDATE' and
+                    result['optimizer_updates']==0,'Actual finite completion')
+            result.update(parent_popen_close=closed,parent_process_signal_wait=signal)
+        budget()
+    except BaseException as e:errors.append(dict(type=type(e).__name__,message=str(e)))
+    finally:
+        if construction is not None:
+            try:job=jobs.recover_failed_job(construction)
+            except BaseException as e:errors.append(dict(type=type(e).__name__,message=str(e)))
+        if job is not None:cleanup=support.cleanup_original(active,job,closer.close_original_popen_handle,
+            lambda stage,e:errors.append(dict(stage=stage,type=type(e).__name__,message=str(e))))
+    if cleanup is None or not cleanup['job_empty'] or not (cleanup['job_close'] or {}).get('closed') or cleanup['failure_facts']:
+        errors.append(dict(type='CleanupIncomplete',message='Job empty/closed required'))
+    for s in protocol['sources']+protocol['protected']:
+        try:verify(s)
+        except BaseException as e:errors.append(dict(type=type(e).__name__,message=str(e)))
+    status='COMPLETE_ALL42_SIX_RESTORATION_PHYSICAL_VJPS_ZERO_UPDATE' if not errors else 'FAIL_ALL42_SIX_RESTORATION_PHYSICAL_VJPS_ZERO_UPDATE'
+    report=dict(status=status,result=result,errors=errors,owned_cleanup=cleanup,
+        owner_descriptor=descriptor,outer_elapsed_seconds=time.monotonic()-started,
+        peak_tree_RSS_bytes=peak,optimizer_updates=0,quality='NOT_EVALUATED',training_authorized=False)
+    print(json.dumps(dict(status=status,binding=save('actual_outcome_v1.json',report),errors=errors)))
+    return 0 if not errors else 1
+
+def worker():
+    protocol=load('protocol_v1.json');check(protocol);request=load('request_v1.json')
+    require(os.getpid()==request['worker_pid'] and os.getppid()==request['parent_pid'] and
+            sys.argv==request['command'][6:],'Original direct worker identity/args')
+    require(snapshot(NS+'/protocol_v1.json')['binding']==request['protocol_binding'],'Bound worker protocol')
+    qpc,unused,unused,unused=helpers();clock=qpc.clock_module().NativeQPC();last=request['case_start_sample']['tick'];torch=None
+    def budget():
+        nonlocal last
+        now=clock.sample();tick=qpc.require_domain(request['descriptor'],now)
+        require(last<=tick<request['case_deadline_tick'],'Worker deadline');last=tick
+        require(not (OUT/'STOP.json').exists(),'Owned STOP')
+        require(export_bytes()+protocol['reserve_bytes']<=protocol['export_bytes'] and
+                map_bytes()<=protocol['map_export_bytes'],'Output caps')
+        if torch is not None and torch.cuda.is_initialized():
+            require(torch.cuda.max_memory_allocated()<=protocol['cuda_allocated_bytes'],'CUDA cap')
+    for s in protocol['materials']:verify({k:s[k] for k in ('binding','identity')},budget)
+    sys.path.insert(0,str(ROOT/'.venv/Lib/site-packages'))
+    import numpy as np
+    import torch as real_torch
+    torch=real_torch
+    require(str(torch.__version__)=='2.1.0+cu121' and torch.cuda.is_available() and
+            torch.cuda.device_count()==1 and torch.cuda.get_device_name(0)==GPU_NAME,'Actual bound CUDA')
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.deterministic=True;torch.backends.cudnn.benchmark=False
+    torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
+    torch.cuda.set_per_process_memory_fraction(protocol['cuda_allocated_bytes']/torch.cuda.get_device_properties(0).total_memory)
+    import random
+    random.seed(144123);np.random.seed(144123);torch.manual_seed(144123);torch.cuda.manual_seed_all(144123)
+    rows={s['binding']['path']:s for s in protocol['sources']};leaves={};executed=[]
+    for package in ('models','datasets','utils','trainers'):
+        require(package not in sys.modules,'Fresh real package')
+        m=types.ModuleType(package);m.__package__=package;m.__path__=[]
+        m.__spec__=importlib.machinery.ModuleSpec(package,loader=None,is_package=True);sys.modules[package]=m
+    for path in rows:
+        if path.split('/')[0] in ('models','datasets','utils','trainers') and path.endswith('.py'):
+            name=path[:-3].replace('/','.');leaves[name[:-9] if name.endswith('.__init__') else name]=path
+    leaves['models.physical_current_reference']=protocol['reference_sources']['current_condition']
+    leaves['models.physical_complete_reference']=protocol['reference_sources']['complete_condition']
+    class Loader(importlib.abc.Loader):
+        def create_module(self,spec):return None
+        def exec_module(self,m):
+            path=leaves[m.__name__];verify(rows[path],budget);m.__file__=str(ROOT/path)
+            exec(compile((ROOT/path).read_bytes(),m.__file__,'exec'),m.__dict__);executed.append(path)
+    class Finder(importlib.abc.MetaPathFinder):
+        def find_spec(self,name,path=None,target=None):
+            if name.split('.')[0] not in ('models','datasets','utils','trainers'):return None
+            require(name in leaves and target is None,'Bound real leaves');item=leaves[name]
+            return importlib.util.spec_from_file_location(name,str(ROOT/item),loader=Loader(),
+                submodule_search_locations=[] if item.endswith('/__init__.py') else None)
+    sys.meta_path.insert(0,Finder())
+    from models.transformer import UniDiffuser as OriginalModel
+    from models.physical_current_reference import UniDiffuser as CurrentReference
+    from models.physical_complete_reference import UniDiffuser as CompleteReference
+    from assets import probe_development_sampling_source_cost_v7 as hasher
+    from assets.diagnostic_live_rollout64_v1 import OriginalNoise64Flow,ActualFloat64Field,install_time_linear_bridges
+    from assets.run_v5_rollout_stage0 import case_features
+    from utils.rollout_objectives import _physical,_groups,_rotation_log,CANONICAL_SPINE_NECK_141_JOINTS
+    from utils.rollout_stage0 import run_stage0_rollout
+    from utils.rollout_stage0_runtime import isolated_model_state,execution_state_hash
+    from torch.utils.checkpoint import set_checkpoint_early_stop
+    from torch.nn.utils.stateless import _reparametrize_module
+    from assets.finite_activity_restoration_e303_v1 import activity_restoration_merits
+    material={s['role']:s['binding']['path'] for s in protocol['materials']}
+    with np.load(ROOT/material['bank'],allow_pickle=False) as z:bank={k:z[k].copy() for k in z.files}
+    with np.load(ROOT/material['raw_B1'],allow_pickle=False) as z:
+        archived=z['ordinary_B1'].copy();B1={name[10:]:z[name].copy() for name in z.files if name.startswith('buffer_B1_')}
+    config=json.loads((ROOT/material['config']).read_bytes());source=torch.load(str(ROOT/material['checkpoint']),map_location='cpu',mmap=True,weights_only=True)
+    def digest(value):return hasher.nested_tensor_hash(value,torch,check=budget)
+    require(source['config']==config and source['ep']==9 and digest(source['encoder'])==ENCODER,'Exact same actual E9')
+    require(config['fm_expression_condition']=='x0' and config['fm_prefix_condition'],'Actual FM x0 and live known-prefix path')
+    require(digest({n:torch.from_numpy(v) for n,v in B1.items()})==protocol['B1_hash'],'Every actual B1 buffer')
+    with np.load(ROOT/material['anchor_raw'],allow_pickle=False) as z:archived=z['six_full_group_proposed_point'].copy()
+    raw={};interval_bank=json.loads((ROOT/material['intervals']).read_bytes())
+    intervals={key:(r['lower_energy'],r['upper_energy']) for key,r in interval_bank['intervals'].items()}
+    calls=dict(joint=0,audio=0,expression=0,gesture=0);records=[];maps=[];layout=[];phase_receipts=[]
+    def capture(result,prefix):
+        out={prefix+'_committed':result['committed'].detach().cpu().numpy().copy()}
+        for i,value in enumerate(result['outputs']):out[prefix+'_window_'+str(i)]=value.detach().cpu().numpy().copy()
+        for i,value in enumerate(result['prefix_history']):
+            out[prefix+'_prefix_'+str(i)]=value['gt'].detach().cpu().numpy().copy()
+            out[prefix+'_mask_'+str(i)]=value['outpainting_mask'].detach().cpu().numpy().copy()
+        return out
+    def export_gradient(label,params,gradients):
+        import hashlib
+        offset=0;connection=[];h=hashlib.sha256();branch_terms={}
+        with (OUT/(label+'_gradients.bin')).open('xb') as f:
+            for (name,param),g in zip(params,gradients):
+                budget();connection.append(g is not None)
+                value=torch.zeros(param.shape,dtype=torch.float64) if g is None else g.detach().cpu().contiguous()
+                require(value.dtype==torch.float64 and torch.isfinite(value).all(),'Finite complete physical reference VJP')
+                data=memoryview(value.numpy()).cast('B');require(f.write(data)==len(data),'Full parameter map write')
+                h.update(name.encode());h.update(str(tuple(param.shape)).encode());h.update(data)
+                branch_terms.setdefault(name.split('.')[0],[]).append(float(value.square().sum()))
+                offset+=param.numel()
+            f.flush();os.fsync(f.fileno())
+        require(offset==156042224 and f.closed,'All complete real parameter coordinates')
+        import math
+        maps.append(dict(label=label,binding=snapshot(NS+'/'+label+'_gradients.bin',budget)['binding'],
+            connected=connection,connected_parameter_count=sum(connection),named_digest=h.hexdigest(),
+            branch_squared_norm={k:math.fsum(v) for k,v in branch_terms.items()}))
+    def run_phase(label,model_class):
+        opt=types.SimpleNamespace(**config);opt.device=torch.device('cuda:0');opt.mode='test';opt.is_train=False
+        opt.resume=False;opt.reset_lr=False;opt.mean_pose_path=None;opt.batch_size=1
+        opt.gradient_diagnostics_every=0;opt.visualize_unify_x0_step=0
+        with torch.random.fork_rng(devices=[0]):
+            torch.manual_seed(144123)
+            model=model_class(opt=opt,input_feats=opt.net_dim_pose,audio_dim=opt.audio_dim,
+                aud_latent_dim=opt.audio_latent_dim,style_dim=opt.style_dim,num_frames=opt.n_poses,
+                num_layers=opt.num_layers,latent_dim=opt.latent_dim,no_clip=opt.no_clip,no_eff=opt.no_eff,pe_type=opt.PE)
+        model.load_state_dict(source['encoder'],strict=True);model.requires_grad_(True);model.eval().double().cpu()
+        before=digest(model.state_dict());require(before==protocol['derived_encoder_hash'],'Same full Double E9 source')
+        entry=execution_state_hash(model,opt.device);params=list(model.named_parameters());buffers=dict(model.named_buffers())
+        require(len(params)==552 and sum(v.numel() for n,v in params)==156042224 and len(buffers)==8,'Same full model topology')
+        local_layout=[];offset=0
+        for name,v in params:local_layout.append(dict(name=name,shape=list(v.shape),offset=offset,count=v.numel()));offset+=v.numel()
+        if not layout:layout.extend(local_layout)
+        else:require(local_layout==layout,'Every original552 name, shape and coordinate offset')
+        b0={n:v.detach().clone() for n,v in buffers.items()};handles=[]
+        original_objects={n:id(v) for n,v in model.named_parameters()};buffer_objects={n:id(v) for n,v in buffers.items()}
+        state={n:torch.from_numpy(B1[n]).to(opt.device) for n,v in buffers.items()}
+        with (ROOT/material['anchor_delta']).open('rb') as f:
+            for n,v in params:
+                budget();delta=np.fromfile(f,dtype=np.float64,count=v.numel())
+                require(delta.size==v.numel() and np.isfinite(delta).all(),'Every full anchor displacement coordinate')
+                state[n]=(v.detach()+torch.from_numpy(delta.reshape(tuple(v.shape)))).to(opt.device).requires_grad_(True)
+            require(f.read(1)==b'','All156M anchor coordinates EOF')
+        def observer(name):
+            def hook(module,args):
+                budget();require(not module.training,'Original and physical-reference eval mode')
+                calls[name]+=1;require(calls[name]<=protocol['field_cap'],'Prospective complete field cap')
+            return hook
+        for name,module in [('joint',model),('audio',model.encoder_aud),('expression',model.encoder_exp),('gesture',model.encoder_ges)]:handles.append(module.register_forward_pre_hook(observer(name)))
+        handles+=install_time_linear_bridges(model)
+        def timed(stage,action):
+            budget();torch.cuda.synchronize();start=clock.sample();prior=dict(calls)
+            value=action();torch.cuda.synchronize();end=clock.sample();budget()
+            delta={k:calls[k]-prior[k] for k in calls};require(all(x==800 for x in delta.values()),'Every full actual stage800')
+            row=dict(model=label,stage=stage,seconds=(end['tick']-start['tick'])/end['frequency_hz'],counts=delta)
+            records.append(row);save('progress_'+str(len(records))+'.json',row);print(json.dumps(row),flush=True)
+            return value
+        sampler=OriginalNoise64Flow(opt);sampler.set_axis_angle_stats(bank['aa_mean'],bank['aa_std'],141)
+        features=case_features(bank,protocol['case'],opt,opt.device)
+        try:
+            with torch.no_grad():
+                for n,v in buffers.items():v.copy_(torch.from_numpy(B1[n]).to(v.device))
+            require(digest(dict(model.named_buffers()))==protocol['B1_hash'],'Same frozen actual B1 installed')
+            with _reparametrize_module(model,state,tie_weights=True,strict=True):
+                anchor_hash=digest(model.state_dict());params=list(model.named_parameters())
+                with isolated_model_state(model,seed=protocol['seed'],training=False,device=opt.device):
+                    with torch.no_grad():
+                        normal=timed('ordinary_B1',lambda:run_stage0_rollout(sampler,ActualFloat64Field(model),features,
+                            shape=(1,34,192),branch='cold_start',mode='normal',seed=protocol['case']['seed'],device=opt.device,before_forward=budget))
+                    saved=capture(normal,label+'_ordinary');del normal
+                    require(np.array_equal(saved[label+'_ordinary_committed'],archived),'Every source/reference full60 committed value exact')
+                    raw.update(saved);del saved
+                    if label!='original':
+                        with set_checkpoint_early_stop(False):
+                            result=timed('checkpoint_B1',lambda:run_stage0_rollout(sampler,ActualFloat64Field(model),features,
+                                shape=(1,34,192),branch='cold_start',mode='checkpoint',seed=protocol['case']['seed'],device=opt.device,before_forward=budget))
+                            checkpoint=capture(result,label+'_checkpoint')
+                            for key,value in checkpoint.items():require(np.array_equal(value,raw[key.replace(label+'_checkpoint',label+'_ordinary',1)]),'Every reference normal/checkpoint window/prefix/mask exact')
+                            raw.update(checkpoint);del checkpoint
+                            flags=[x['gt'].requires_grad for x in result['prefix_history']]
+                            require(flags==protocol['expected_internal_prefix_grad_flags'],'Cold internal generated prefix tensors are live')
+                            committed=result['committed'];stats=dict(mean_axis_angle=bank['aa_mean'],std_axis_angle=bank['aa_std'],face_mean=bank['face_mean'],face_std=bank['face_std'])
+                            gesture_groups,face_groups=_groups(CANONICAL_SPINE_NECK_141_JOINTS)
+                            rotations,face=_physical(committed,**stats);energies={}
+                            for start,end in [(0,60)]+[(s,s+10) for s in range(0,60,10)]:
+                                for group in protocol['VJP_order']:
+                                    if group in gesture_groups:
+                                        part=rotations[:,start:end,gesture_groups[group]]
+                                        energy=_rotation_log(part[:,:,None].transpose(-1,-2)@part[:,None,:]).square().sum(-1).mean()
+                                    else:
+                                        part=face[:,start:end,face_groups[group]];energy=(part-part.mean(dim=1,keepdim=True)).square().mean()
+                                    energies[f'{group}/{start}:{end}']=energy
+                            merits=activity_restoration_merits(energies,intervals)
+                            energy_values={k:float(v.detach()) for k,v in energies.items()}
+                            merit_values={k:float(v.detach()) for k,v in merits.items()}
+                            require(len(energies)==42 and all(v>0 for v in merit_values.values()),'All42 actual regions and six positive violation merits')
+                            for i,group in enumerate(protocol['VJP_order']):
+                                P=merits[group]
+                                q=torch.autograd.grad(P,committed,retain_graph=True)[0]
+                                raw[group+'_output_cotangent']=q.detach().cpu().numpy().copy()
+                                gradients=timed('physical_parameter_VJP_'+group,lambda:torch.autograd.grad(committed,[v for n,v in params],grad_outputs=q,allow_unused=True,retain_graph=i<len(protocol['VJP_order'])-1))
+                                export_gradient(group,params,gradients)
+                                energy=float(P.detach());del gradients,P,q;gc.collect();torch.cuda.empty_cache()
+                                phase_receipts.append(dict(model=label,group=group,violation_merit=energy,all42_energy_values=energy_values,all_six_merit_values=merit_values,internal_prefix_grad_flags=flags,complete_output_parity=True))
+                            del result,committed,rotations,face,part,energies,merits,energy;gc.collect();torch.cuda.empty_cache()
+                require(digest(model.state_dict())==anchor_hash,'Actual temporary anchor unchanged by physical replay')
+                require(digest(dict(model.named_buffers()))==protocol['B1_hash'],'Actual temporary B1 unchanged')
+            require({n:id(v) for n,v in model.named_parameters()}==original_objects and {n:id(v) for n,v in model.named_buffers()}==buffer_objects,'Original parameter/buffer objects restored')
+            params=list(model.named_parameters());del state;gc.collect();torch.cuda.empty_cache()
+            require(digest(dict(model.named_buffers()))==protocol['B1_hash'],'B1 unchanged by reference replay')
+        finally:
+            with torch.no_grad():
+                for n,v in buffers.items():
+                    if not torch.equal(v,b0[n]):v.copy_(b0[n])
+            for h in handles:h.remove()
+        require(digest(model.state_dict())==before and execution_state_hash(model,opt.device)==entry
+            and all(v.grad is None for n,v in params),'Complete source bytes/options/RNG restored, empty grad')
+        phase_receipts.append(dict(model=label,source_state_before=before,source_state_after=digest(model.state_dict()),
+            execution_before=entry,execution_after=execution_state_hash(model,opt.device),source_restored=True,
+            temporary_anchor_hash=anchor_hash,anchor_state_unchanged=True,original_objects_restored=True))
+    for label,cls in [('complete_condition',CompleteReference)]:
+        run_phase(label,cls);gc.collect();torch.cuda.empty_cache();torch.cuda.synchronize();budget()
+    require(all(x==6400 for x in calls.values()) and len(maps)==6,'Every exact6400 original fields and six restoration VJPs')
+    with (OUT/'raw_forward_and_physical_cotangents_v1.npz').open('xb') as f:np.savez_compressed(f,**raw)
+    result=dict(status='COMPLETE_ALL42_SIX_RESTORATION_PHYSICAL_VJPS_ZERO_UPDATE',pid=os.getpid(),
+        native_birth_100ns=common.native_birth()[0],actual_counts=calls,records=records,phase_receipts=phase_receipts,
+        named_layout=layout,gradient_maps=maps,parameter_coordinates=156042224,parameter_tensors=552,parameter_VJPs=6,
+        full_archived_original_and_checkpoint_forward_parity=True,all_source_states_restored=True,
+        raw_binding=snapshot(NS+'/raw_forward_and_physical_cotangents_v1.npz',budget)['binding'],
+        B1_hash=protocol['B1_hash'],original_training_source_changed=False,
+        optimizer_updates=0,optimizer_created=False,model_parameter_updates=0,
+        CUDA_peak_allocated_bytes=torch.cuda.max_memory_allocated(),CUDA_peak_reserved_bytes=torch.cuda.max_memory_reserved(),
+        quality='NOT_EVALUATED',training_admitted=False,executed_sources=executed,independent_review=False)
+    del source;gc.collect();torch.cuda.empty_cache();torch.cuda.synchronize();budget()
+    for row in protocol['materials']:verify({k:row[k] for k in ('binding','identity')},budget)
+    print(json.dumps(dict(status=result['status'],binding=save('worker_result_v1.json',result))),flush=True)
+    return 0
+
+if __name__=='__main__':
+    args=sys.argv[1:]
+    if args==['--prepare']:prepare()
+    elif args==['--run']:sys.exit(run())
+    elif args==['--worker']:sys.exit(worker())
+    else:print('DESCRIBE_ONLY_REAL_PHYSICAL_REFERENCES')

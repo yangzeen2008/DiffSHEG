@@ -89,7 +89,7 @@ def status(client):
 def upload(client):
     uploads = (
         (ROOT / "models" / "flow_matching.py", "models/flow_matching.py"),
-        (ROOT / "motion_repair_checks.py", "motion_repair_checks.py"),
+        (ROOT / "tests" / "regression" / "motion_repair_checks.py", "motion_repair_checks.py"),
     )
     sftp = client.open_sftp()
     try:

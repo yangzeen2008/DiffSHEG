@@ -2,7 +2,7 @@
 
 - 记录 ID：R-2026-08-30-004
 - 日期：2026-08-30
-- 状态：数据与缓存修复已验证；5-epoch 全量试跑已通过；正式 500-epoch 重训已排队，等待既有全验证自然结束后自动启动
+- 状态：数据与缓存修复已验证；5-epoch 全量试跑已通过；正式 500-epoch 重训健康运行中
 - 新数据版本：`beat_4english_15_141_sync_v1`
 - 试跑实验：`beat_FM_aa_x0_aligned_sync_pilot_v1`
 
@@ -21,7 +21,7 @@
 5. HuBERT 缓存继续使用 v3，但重新按新 LMDB 的精确索引生成，并绑定运动 cache ID。
 6. 缺失完整原始 WAV/JSON 的服务器副本只从旧缓存读取 16 kHz 音频和 60 FPS 面部源；动作始终重新读取原始 BVH，不复用旧动作帧。
 
-关键实现位于 [preprocess_beat.py](../../preprocess_beat.py)、[datasets/beat.py](../../datasets/beat.py)、[cache_versions.py](../../utils/cache_versions.py) 和 [build_hubert_cache.py](../../build_hubert_cache.py)。回归测试位于 [temporal_alignment_checks.py](../../temporal_alignment_checks.py)。
+关键实现位于 [preprocess_beat.py](../../preprocess_beat.py)、[datasets/beat.py](../../datasets/beat.py)、[cache_versions.py](../../utils/cache_versions.py) 和 [build_hubert_cache.py](../../build_hubert_cache.py)。回归测试位于 [temporal_alignment_checks.py](../../tests/regression/temporal_alignment_checks.py)（2026-09-22 迁入测试目录，以下旧命令为历史记录）。
 
 ## 全量源数据审计
 
@@ -89,3 +89,5 @@
 2026-08-30 20:46（Asia/Shanghai）完成服务器启动前检查：train/val 时间轴 manifest 均能通过内容哈希重算；运动缓存分别为 38,468/4,609 条，cache ID 为 `4680ae765e62451b9651d657b47d1acc` 与 `4b95d723e2764e5bba7555b867f98ee7`；HuBERT 文件数分别为 38,468/4,609，且 `source_motion_cache_id` 与对应运动缓存一致。`runner.py`、训练器、模型、数据集、选项与缓存契约等 7 个关键文件的本地/服务器 SHA-256 全部一致。数据盘剩余约 106 GB，48 GB GPU 健康。
 
 启动时服务器仍在执行此前的 `fullval_blend7_v1` 有界全验证，约完成 2,220 个输出，GPU 占用约 2.9 GB。为避免并发抢占 GPU、污染训练吞吐和显存基线，没有中断该验证，也没有立即并发训练；服务器队列 PID `23262` 已设置为验证自然结束后自动使用锁定参数从零启动正式训练。队列日志为 `logs/queue_beat_FM_aa_x0_aligned_sync_v1.log`，正式日志为 `logs/train_beat_FM_aa_x0_aligned_sync_v1.log`。30 分钟自动监控 `diffsheg` 已切换为跟踪该队列与正式同步训练。
+
+队列于 2026-08-30 21:43:19（Asia/Shanghai）检测到全验证自然结束并启动正式训练，主进程 PID 为 `24991`。截至 2026-08-31 00:19，训练到 epoch 217/500，已运行约 156 分钟；GPU 利用率约 86–100%，显存约 20.8 GB/49.1 GB，温度约 70–71°C，未发现 OOM、NaN、Traceback 或 RuntimeError。最近一次完整验证为 epoch 209：MSE `0.091362`、PCK `0.913381`、SRGR `0.910112`、Diversity `0.634878`。`latest.tar`、`mse_best.tar`、`pck_best.tar` 以及 epoch 49/99/149/199 编号 checkpoint 均已原子写入；配置快照回读为新同步缓存、500 epochs、batch 256、seed 1234、RK4 50 steps、transition blend 4。按当前吞吐预计约在 2026-08-31 03:35–03:55 完成。

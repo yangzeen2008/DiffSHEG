@@ -1,0 +1,13 @@
+# 完成训练后的原完整评价已在远端真实接续
+
+按唯一当前状态实际执行Continue-Lan-Evaluation-v1.py一次，控制会话30204/controller10968/1794069293.6693988。新独占工作根.lan-runtime/completed_evaluation_v1及正式根logs/c010_completed_training_evaluation_real_LAN_20261108_once_v1已激活；原70研究源、3新入口和4个小控制文件均按固定主机SSH/SFTP传输并双端SHA核对。原软件/大输入/十训练快照保持，没有重装/重传/新训练。
+
+远端owner284472/1794069303.238462，外层launcher266740/2026-11-07T16:35:03.2267182Z，独立零更新评价worker263336/1794069304.0290885，nonce与协议SHA已绑定。原资源实时预检GPU空闲15177MiB、RAM56315625472字节、F盘299008421888字节均过原门；这只是启动观察，持续监督仍由同一原watchdog执行，不能冒称外部已独立读到当前allocator数值。
+
+原文件审计故障已在真实路径通过：归档源码安装、生产模块导入和模型恢复已发生，评价endpoints.json记录同一旧训练family固定I/AT e014及原SHA，原STOP/claim没有清除。16:37:01Z公开元数据观察已产生第一份E9生成包；其当前JSON回执为GENERATION_COMPLETE、60帧、cold_self_history、label_payload_reads=0，NPZ46354字节/SHA158fd7316d49d224f3fa06fe607e9b4f053f726e437a7c46d8ff8ba15cdbe502。只读了当前生成回执JSON与文件名/大小，没有读取生成数组或提前打开GT。生成完成下界1/30；尚无generation_complete屏障包/评分/完整质量证据，不能以首包或技术通过宣称质量改善。精确总前向计数仍待当前终态，不补造手工native计数。
+
+预算继续同一次研究：owner本次attempt_started=912134.718，accounting_started=907244.3260000001，回溯旧消费4890.391999999876秒，总起始余额5909.608000000124秒；评价/SETUP另回溯3.7969999999040738秒，原4200起始余额4196.203000000096秒。原两组认证1510更新作为历史已完成训练，当前独立评价禁止优化器/反向/保存训练快照，新增更新0。旧/新family合计32GiB，原阶段/资源/all30/五核心/2890成本和固定e014均保持。
+
+只续接session30204及此运行，不再次执行Continue或新root，不重复CPU控制/smoke、训练或安装。当前完整自动评价将自然接30生成、768风险前向、30评分器与一次JSON消费者； all30通过前不读标签。完成后核对RNG/flags、31 CPU自然退出、原E9+十快照全SHA及本次owner/launcher/controller/worker创建身份退出。真实技术失败保留当前STOP/实际未知计数，先当前日志定位，不原样重启；原质量门科学负结果保留全部收益退化，不改阈值或自动重训。
+
+证据：logs/c010_completed_training_evaluation_CPU_20261108_v1/active_session.json、launch_claim.json、launch_state.json、start_live_observation.json、current_live_observation.json、first_current_generation_receipt.json。原STOP与最终SHA退出证据仍在先前v4目录。此次推进已从工程修复进入真实生成；尚未新增可判断动作质量的完整评分。
