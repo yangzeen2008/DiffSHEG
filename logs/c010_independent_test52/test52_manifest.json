@@ -1,0 +1,470 @@
+[
+  {
+    "index": 0,
+    "clip": "1_wayne_0_9_9",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "speech",
+    "start_frame": 100,
+    "total_15fps_frames": 930
+  },
+  {
+    "index": 1,
+    "clip": "1_wayne_1_10_10",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9594
+  },
+  {
+    "index": 2,
+    "clip": "1_wayne_1_11_11",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 3,
+    "clip": "1_wayne_1_12_12",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9321
+  },
+  {
+    "index": 4,
+    "clip": "1_wayne_1_1_1",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 5,
+    "clip": "1_wayne_1_2_2",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9925
+  },
+  {
+    "index": 6,
+    "clip": "1_wayne_1_3_3",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 7,
+    "clip": "1_wayne_1_4_4",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8374
+  },
+  {
+    "index": 8,
+    "clip": "1_wayne_1_5_5",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 9,
+    "clip": "1_wayne_1_6_6",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9456
+  },
+  {
+    "index": 10,
+    "clip": "1_wayne_1_7_7",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 11,
+    "clip": "1_wayne_1_8_8",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9622
+  },
+  {
+    "index": 12,
+    "clip": "1_wayne_1_9_9",
+    "speaker_id": 0,
+    "speaker_name": "Wayne",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 13,
+    "clip": "2_scott_0_9_9",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "speech",
+    "start_frame": 100,
+    "total_15fps_frames": 840
+  },
+  {
+    "index": 14,
+    "clip": "2_scott_1_10_10",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8250
+  },
+  {
+    "index": 15,
+    "clip": "2_scott_1_11_11",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8955
+  },
+  {
+    "index": 16,
+    "clip": "2_scott_1_12_12",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8955
+  },
+  {
+    "index": 17,
+    "clip": "2_scott_1_1_1",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 6300
+  },
+  {
+    "index": 18,
+    "clip": "2_scott_1_2_2",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 5564
+  },
+  {
+    "index": 19,
+    "clip": "2_scott_1_3_3",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9285
+  },
+  {
+    "index": 20,
+    "clip": "2_scott_1_4_4",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9285
+  },
+  {
+    "index": 21,
+    "clip": "2_scott_1_5_5",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9195
+  },
+  {
+    "index": 22,
+    "clip": "2_scott_1_6_6",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9315
+  },
+  {
+    "index": 23,
+    "clip": "2_scott_1_7_7",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 10020
+  },
+  {
+    "index": 24,
+    "clip": "2_scott_1_8_8",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8805
+  },
+  {
+    "index": 25,
+    "clip": "2_scott_1_9_9",
+    "speaker_id": 1,
+    "speaker_name": "Scott",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9585
+  },
+  {
+    "index": 26,
+    "clip": "3_solomon_0_9_9",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "speech",
+    "start_frame": 100,
+    "total_15fps_frames": 1095
+  },
+  {
+    "index": 27,
+    "clip": "3_solomon_1_10_10",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9296
+  },
+  {
+    "index": 28,
+    "clip": "3_solomon_1_11_11",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 29,
+    "clip": "3_solomon_1_12_12",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9165
+  },
+  {
+    "index": 30,
+    "clip": "3_solomon_1_1_1",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 31,
+    "clip": "3_solomon_1_2_2",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9158
+  },
+  {
+    "index": 32,
+    "clip": "3_solomon_1_3_3",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 33,
+    "clip": "3_solomon_1_4_4",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9506
+  },
+  {
+    "index": 34,
+    "clip": "3_solomon_1_5_5",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 35,
+    "clip": "3_solomon_1_6_6",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9645
+  },
+  {
+    "index": 36,
+    "clip": "3_solomon_1_7_7",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 37,
+    "clip": "3_solomon_1_8_8",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9216
+  },
+  {
+    "index": 38,
+    "clip": "3_solomon_1_9_9",
+    "speaker_id": 2,
+    "speaker_name": "Solomon",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9000
+  },
+  {
+    "index": 39,
+    "clip": "4_lawrence_0_9_9",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "speech",
+    "start_frame": 100,
+    "total_15fps_frames": 1095
+  },
+  {
+    "index": 40,
+    "clip": "4_lawrence_1_10_10",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9999
+  },
+  {
+    "index": 41,
+    "clip": "4_lawrence_1_11_11",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8190
+  },
+  {
+    "index": 42,
+    "clip": "4_lawrence_1_12_12",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 11010
+  },
+  {
+    "index": 43,
+    "clip": "4_lawrence_1_1_1",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9315
+  },
+  {
+    "index": 44,
+    "clip": "4_lawrence_1_2_2",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8910
+  },
+  {
+    "index": 45,
+    "clip": "4_lawrence_1_3_3",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8910
+  },
+  {
+    "index": 46,
+    "clip": "4_lawrence_1_4_4",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9150
+  },
+  {
+    "index": 47,
+    "clip": "4_lawrence_1_5_5",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9120
+  },
+  {
+    "index": 48,
+    "clip": "4_lawrence_1_6_6",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9510
+  },
+  {
+    "index": 49,
+    "clip": "4_lawrence_1_7_7",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8940
+  },
+  {
+    "index": 50,
+    "clip": "4_lawrence_1_8_8",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 9540
+  },
+  {
+    "index": 51,
+    "clip": "4_lawrence_1_9_9",
+    "speaker_id": 3,
+    "speaker_name": "Lawrence",
+    "type": "conversation",
+    "start_frame": 100,
+    "total_15fps_frames": 8715
+  }
+]

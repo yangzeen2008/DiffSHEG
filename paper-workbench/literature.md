@@ -23,7 +23,9 @@
 | liu2025gesturelsm | GestureLSM | 1.2、3、4 | 含面部多区域潜空间FM/shortcut | 部分 | 是 | 官方ICCV页与方法段核对；精确可比实验待设计 |
 | zhang2026globaldiff | GlobalDiff | 1.2、3、4 | 题名Diffusion但方法正文是表情外置条件身体CFM/x1回归 | 部分 | 是 | 原文3.2核对；与联合状态的结构差异见R-075 |
 | liu2026semconflow | HolisticSemGes / SemConFlow（同一预印本） | 1.2、3、4 | 复合面部/身体潜变量上的语义对比FM | 部分 | 是 | 原文方法段核对；不是两篇独立工作 |
-| agarwal2026emody | EMODY Flow | 1.2、3 | 身体和面部并行DiT流匹配 | 部分 | 是 | 预印本摘要已核，完整方法待读 |
+| agarwal2026emody | EMODY Flow | 1.2、3 | 以共享语音和情绪条件驱动并行身体与面部 DiT 流匹配 | 部分 | 是 | 第 3.1–3.2 节已读。 [原文](https://arxiv.org/html/2609.16011v1) |
+| wang2026talkflow | TalkFlow | 1.2、3 | 三个连续潜流联合输运，上身与表情互取当前潜状态，并监督 ODE 积分后解码的运动 | 部分 | 是 | 第 3.3–3.5 节及公式 12、14 已核。 [原文](https://arxiv.org/html/2610.40972v1) |
+| saleem2026livegesture | LiveGesture | 1.2、4 | 因果音频与分区域自回归动作词元，按零前视定义流式问题 | 部分 | 是 | 原文方法与官方补充 B.3 已核。 [原文](https://arxiv.org/html/2604.10927v1) · [补充材料](https://openaccess.thecvf.com/content/CVPR2026/supplemental/Saleem_LiveGesture_Streamable_Co-Speech_CVPR_2026_supplemental.pdf) |
 
 ## 文献进入正文前的门槛
 

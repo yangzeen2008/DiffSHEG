@@ -14,7 +14,9 @@ from models.transformer import UniDiffuser
 from options.train_options import TrainCompOptions
 from trainers.ddpm_beat_trainer import DDPMTrainer_beat
 from smooth_adaptive import smooth_euler_rotation
-from utils.motion_metrics import linear_pck_mse, rotation_pck_mse, select_axis_angle_stats
+from utils.motion_metrics import (
+    linear_pck_mse, require_valid_rotation_6d, rotation_pck_mse, select_axis_angle_stats,
+)
 from utils.window_stitching import (
     audio_windows_are_consecutive,
     make_prefix_inpaint,
@@ -624,6 +626,37 @@ class TemporalTrainingTests(unittest.TestCase):
 
 
 class MotionMetricTests(unittest.TestCase):
+    def test_strict_6d_accepts_valid_rotations_and_ignores_face_channels(self):
+        for dtype in (torch.float32, torch.float64):
+            with self.subTest(dtype=dtype):
+                angles = torch.linspace(0, torch.pi - 1e-6, 34, dtype=dtype)
+                directions = torch.nn.functional.normalize(
+                    torch.randn(1, 34, 47, 3, dtype=dtype, generator=torch.Generator().manual_seed(144123)),
+                    dim=-1,
+                )
+                gesture = rot_cvt.axis_angle_to_rotation_6d(angles[:, None, None] * directions)
+                face = torch.full((1, 34, 51), float('nan'), dtype=dtype)
+                motion = torch.cat((gesture.reshape(1, 34, 282), face), dim=-1)
+                require_valid_rotation_6d(motion, split_pos=282, label='prediction')
+
+    def test_strict_6d_rejects_invalid_joint_frames_with_indices(self):
+        identity = torch.tensor([1., 0., 0., 0., 1., 0.])
+        cases = ([0., 0., 0., 0., 0., 0.], [1., 0., 0., 2., 0., 0.], [1., 0., 0., -2., 0., 0.],
+                 [1., 0., 0., 1., 1e-16, 0.], [1., 0., 0., float('nan'), 1., 0.],
+                 [1., 0., 0., float('inf'), 1., 0.], [1e30, 0., 0., 0., 1e30, 0.])
+        for case in cases:
+            with self.subTest(case=case):
+                motion = identity.repeat(2, 3, 2, 1)
+                motion[0, 1, 1] = torch.tensor(case)
+                motion[1, 2, 0] = torch.tensor(case)
+                with self.assertRaisesRegex(ValueError, r'target: .*2/12 .*batch=0, frame=1, joint=1'):
+                    require_valid_rotation_6d(motion.reshape(2, 3, 12), split_pos=12, label='target')
+
+    def test_strict_6d_rejects_incomplete_joint_layout(self):
+        for split in (0, 5, 12):
+            with self.subTest(split=split), self.assertRaisesRegex(ValueError, 'complete 6D joints'):
+                require_valid_rotation_6d(torch.ones(1, 2, 6), split_pos=split, label='prediction')
+
     def test_facial_coefficients_are_excluded(self):
         mean = np.zeros(6, dtype=np.float32)
         std = np.ones(6, dtype=np.float32)

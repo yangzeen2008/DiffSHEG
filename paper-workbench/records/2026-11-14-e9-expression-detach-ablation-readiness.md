@@ -14,11 +14,6 @@
 
 ## 正式入口
 
-用户明确启动本次配对后，在仓库根目录使用以下入口。它先验验收摘要，再顺序运行两组 755 步、冻结滚动评价及双向主指标和六项护栏判定。正式运行结束后还须独立复算逐录制、双向判定和所有护栏。
-
-```powershell
-$env:NUMBA_CACHE_DIR = Join-Path $env:TEMP 'diffsheg-rolling-numba'
-.\.venv\Scripts\python.exe -B assets/e9_expression_detach_ablation.py run --plan logs/e9_expression_detach_ablation_20261114_v3/plan.json --directory logs/e9_expression_detach_ablation_20261114_v3/formal_attempt01
-```
+用户明确启动本次配对后，使用已通过 CPU 校验的隔离入口。它先核验摘要，再顺序运行两组 755 步、冻结滚动评价及双向主指标和六项护栏判定。正式运行结束后还须独立复算逐录制、双向判定和所有护栏。 [隔离验收及启动命令](2026-11-15-e9-expression-detach-isolated-preflight.md)
 
 验收已通过，停在等待本项正式启动指令。生成质量、自然度及真实协调仍待正式评价和各自的证据。

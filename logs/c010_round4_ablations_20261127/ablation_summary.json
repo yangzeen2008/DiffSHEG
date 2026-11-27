@@ -1,0 +1,4852 @@
+{
+  "ref_30ep_full": {
+    "cfg_1.00_blend0": {
+      "eval_seconds_8seqs": 28.895257234573364,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8194444444444444,
+          "pose_rms_deg": {
+            "all": 23.568498414568158,
+            "arm": 37.56792160996903,
+            "finger": 20.087312902112608,
+            "torso": 9.840200268874698
+          },
+          "arm": {
+            "speed_pred_rms": 67.98819880192751,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7701094180955804,
+            "peak_speed_retention": 0.4235131066083968,
+            "jerk_all": {
+              "pred_rms": 21661.605127066494,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.817967104024447,
+              "matched_err_rms": 34210.631707547516
+            },
+            "jerk_intra": {
+              "pred_rms": 14250.023759688407,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5574397757603129,
+              "matched_err_rms": 28998.731977690804
+            },
+            "jerk_seam": {
+              "pred_rms": 35354.870734221,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2187021138338083,
+              "matched_err_rms": 46224.7465542893
+            },
+            "amp_pred_deg": 23.08546037897568,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.382779061231055
+          },
+          "finger": {
+            "speed_pred_rms": 31.921025311359152,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5877734743578118,
+            "peak_speed_retention": 0.12530043087983045,
+            "jerk_all": {
+              "pred_rms": 12152.05323195003,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5936340284930389,
+              "matched_err_rms": 23761.172651381567
+            },
+            "jerk_intra": {
+              "pred_rms": 7973.9712590330955,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.382609240201003,
+              "matched_err_rms": 22382.048165738794
+            },
+            "jerk_seam": {
+              "pred_rms": 19857.770756426322,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.026603263260737,
+              "matched_err_rms": 27409.16962897048
+            },
+            "amp_pred_deg": 11.24143018037146,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.420621773121056
+          },
+          "face": {
+            "all_rmse": 0.10285054477018107,
+            "mouth_jaw_mse": 0.004233654408346591,
+            "mouth_jaw_rmse": 0.06506653831537829,
+            "upper_face_rmse": 0.1331010414294212,
+            "upper_face_jerk_pred": 245.06269231105074,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.1017996983927583,
+            "mouth_jaw_jerk_pred": 352.7077418787992,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.941603938533761
+          }
+        },
+        "first30": {
+          "pck_all": 0.7816489361702128,
+          "pose_rms_deg": {
+            "all": 26.7833653083859,
+            "arm": 44.60201237759537,
+            "finger": 22.0579402788529,
+            "torso": 9.742904579057729
+          },
+          "arm": {
+            "speed_pred_rms": 63.22863416894013,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6617648792762059,
+            "peak_speed_retention": 0.3624319299023059,
+            "jerk_all": {
+              "pred_rms": 14640.58535349824,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5158310673597287,
+              "matched_err_rms": 31731.442038759407
+            },
+            "jerk_intra": {
+              "pred_rms": 14640.58535349824,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5158310673597287,
+              "matched_err_rms": 31731.442038759407
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.68958237552033,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.6638426294491246
+          },
+          "finger": {
+            "speed_pred_rms": 35.6280158239782,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7367599069296553,
+            "peak_speed_retention": 0.3602715116402493,
+            "jerk_all": {
+              "pred_rms": 9548.462517564081,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5159352720775003,
+              "matched_err_rms": 21027.358941811843
+            },
+            "jerk_intra": {
+              "pred_rms": 9548.462517564081,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5159352720775003,
+              "matched_err_rms": 21027.358941811843
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.460878534940893,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.791699432078449
+          },
+          "face": {
+            "all_rmse": 0.12687128861321567,
+            "mouth_jaw_mse": 0.006054289659071564,
+            "mouth_jaw_rmse": 0.07780931601724542,
+            "upper_face_rmse": 0.16551015789551246,
+            "upper_face_jerk_pred": 302.4319059632359,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1933139184497266,
+            "mouth_jaw_jerk_pred": 330.6758581024641,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9197333520952398
+          }
+        },
+        "later150": {
+          "pck_all": 0.8270035460992908,
+          "pose_rms_deg": {
+            "all": 22.871362215060824,
+            "arm": 35.99653565671424,
+            "finger": 19.66950995026992,
+            "torso": 9.859544191824954
+          },
+          "arm": {
+            "speed_pred_rms": 68.87044801054245,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7933482683199815,
+            "peak_speed_retention": 0.4235131066083968,
+            "jerk_all": {
+              "pred_rms": 22695.88615090349,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8687247401826104,
+              "matched_err_rms": 34638.04621026006
+            },
+            "jerk_intra": {
+              "pred_rms": 14147.851062704587,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5707853998892556,
+              "matched_err_rms": 28253.34587168715
+            },
+            "jerk_seam": {
+              "pred_rms": 35354.870734221,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2187021138338083,
+              "matched_err_rms": 46224.7465542893
+            },
+            "amp_pred_deg": 23.163824110366633,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 7.0602280823805295
+          },
+          "finger": {
+            "speed_pred_rms": 31.153498739321254,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5624883892288366,
+            "peak_speed_retention": 0.12530043087983045,
+            "jerk_all": {
+              "pred_rms": 12563.52915333327,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.6038887592612202,
+              "matched_err_rms": 24220.511061390458
+            },
+            "jerk_intra": {
+              "pred_rms": 7515.977929168235,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3512125461830903,
+              "matched_err_rms": 22717.343347886497
+            },
+            "jerk_seam": {
+              "pred_rms": 19857.770756426322,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.026603263260737,
+              "matched_err_rms": 27409.16962897048
+            },
+            "amp_pred_deg": 10.18999263914162,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.011675744253113
+          },
+          "face": {
+            "all_rmse": 0.09733764275218529,
+            "mouth_jaw_mse": 0.0038695273582015953,
+            "mouth_jaw_rmse": 0.062205525142077174,
+            "upper_face_rmse": 0.12561983204174534,
+            "upper_face_jerk_pred": 233.24245526493252,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0780028983904693,
+            "mouth_jaw_jerk_pred": 356.52892201074087,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9451318959030487
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "eval_seconds_8seqs": 32.65805411338806,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8166075650118203,
+          "pose_rms_deg": {
+            "all": 23.722690263263758,
+            "arm": 37.58894663733522,
+            "finger": 20.313624506633666,
+            "torso": 9.855827894321498
+          },
+          "arm": {
+            "speed_pred_rms": 66.29656493378455,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7509481048561801,
+            "peak_speed_retention": 0.3280881478405993,
+            "jerk_all": {
+              "pred_rms": 15560.857260191082,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5875958533355466,
+              "matched_err_rms": 30502.652996670826
+            },
+            "jerk_intra": {
+              "pred_rms": 15320.485589681408,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5993146534822235,
+              "matched_err_rms": 29471.649824543758
+            },
+            "jerk_seam": {
+              "pred_rms": 16245.442804451297,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5599894745701228,
+              "matched_err_rms": 33343.52535004865
+            },
+            "amp_pred_deg": 23.648968175821654,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 5.81927126438508
+          },
+          "finger": {
+            "speed_pred_rms": 30.115818315179016,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5545335399343317,
+            "peak_speed_retention": 0.13947547654608086,
+            "jerk_all": {
+              "pred_rms": 8489.028061370716,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.41469337155407493,
+              "matched_err_rms": 22305.191618255638
+            },
+            "jerk_intra": {
+              "pred_rms": 8112.584769726864,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.38926023106682245,
+              "matched_err_rms": 22516.53887496071
+            },
+            "jerk_seam": {
+              "pred_rms": 9507.663069873131,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.49152536068816555,
+              "matched_err_rms": 21673.353542332177
+            },
+            "amp_pred_deg": 11.762117011405286,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 5.89993494208723
+          },
+          "face": {
+            "all_rmse": 0.1026054471084673,
+            "mouth_jaw_mse": 0.004260833092425271,
+            "mouth_jaw_rmse": 0.06527505719970891,
+            "upper_face_rmse": 0.13258319292323442,
+            "upper_face_jerk_pred": 239.22150445926724,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.075537769444464,
+            "mouth_jaw_jerk_pred": 344.96485528464456,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.920933191490217
+          }
+        },
+        "first30": {
+          "pck_all": 0.7816489361702128,
+          "pose_rms_deg": {
+            "all": 26.7833653083859,
+            "arm": 44.60201237759537,
+            "finger": 22.0579402788529,
+            "torso": 9.742904579057729
+          },
+          "arm": {
+            "speed_pred_rms": 63.22863416894013,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6617648792762059,
+            "peak_speed_retention": 0.3624319299023059,
+            "jerk_all": {
+              "pred_rms": 14640.58535349824,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5158310673597287,
+              "matched_err_rms": 31731.442038759407
+            },
+            "jerk_intra": {
+              "pred_rms": 14640.58535349824,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5158310673597287,
+              "matched_err_rms": 31731.442038759407
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.68958237552033,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.6638426294491246
+          },
+          "finger": {
+            "speed_pred_rms": 35.6280158239782,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7367599069296553,
+            "peak_speed_retention": 0.3602715116402493,
+            "jerk_all": {
+              "pred_rms": 9548.462517564081,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5159352720775003,
+              "matched_err_rms": 21027.358941811843
+            },
+            "jerk_intra": {
+              "pred_rms": 9548.462517564081,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5159352720775003,
+              "matched_err_rms": 21027.358941811843
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.460878534940893,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.791699432078449
+          },
+          "face": {
+            "all_rmse": 0.12687128861321567,
+            "mouth_jaw_mse": 0.006054289659071564,
+            "mouth_jaw_rmse": 0.07780931601724542,
+            "upper_face_rmse": 0.16551015789551246,
+            "upper_face_jerk_pred": 302.4319059632359,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1933139184497266,
+            "mouth_jaw_jerk_pred": 330.6758581024641,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9197333520952398
+          }
+        },
+        "later150": {
+          "pck_all": 0.8235992907801418,
+          "pose_rms_deg": {
+            "all": 23.061862642544924,
+            "arm": 36.0228648158234,
+            "finger": 19.946464921051078,
+            "torso": 9.878257652625694
+          },
+          "arm": {
+            "speed_pred_rms": 66.87346430656794,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7703441553923456,
+            "peak_speed_retention": 0.3280881478405993,
+            "jerk_all": {
+              "pred_rms": 15720.786103889872,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6017405856181762,
+              "matched_err_rms": 30276.175064083323
+            },
+            "jerk_intra": {
+              "pred_rms": 15490.494419410308,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6249534302049088,
+              "matched_err_rms": 28861.97626339689
+            },
+            "jerk_seam": {
+              "pred_rms": 16245.442804451297,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5599894745701228,
+              "matched_err_rms": 33343.52535004865
+            },
+            "amp_pred_deg": 23.836212057752086,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.387840134995077
+          },
+          "finger": {
+            "speed_pred_rms": 28.929221668855696,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5223282121317563,
+            "peak_speed_retention": 0.13947547654608086,
+            "jerk_all": {
+              "pred_rms": 8283.953186895364,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.39818319763161614,
+              "matched_err_rms": 22527.505142775502
+            },
+            "jerk_intra": {
+              "pred_rms": 7700.202528654226,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.35982113860643117,
+              "matched_err_rms": 22883.81248913426
+            },
+            "jerk_seam": {
+              "pred_rms": 9507.663069873131,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.49152536068816555,
+              "matched_err_rms": 21673.353542332177
+            },
+            "amp_pred_deg": 10.872401891649718,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.329266491745015
+          },
+          "face": {
+            "all_rmse": 0.0970267414516153,
+            "mouth_jaw_mse": 0.0039021417790960134,
+            "mouth_jaw_rmse": 0.06246712558695184,
+            "upper_face_rmse": 0.12496095862926156,
+            "upper_face_jerk_pred": 225.97359331782806,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0444075812854494,
+            "mouth_jaw_jerk_pred": 347.47447743181317,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9211292306410893
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend0": {
+      "eval_seconds_8seqs": 33.24526047706604,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8201979905437352,
+          "pose_rms_deg": {
+            "all": 23.52764836408158,
+            "arm": 37.57380071424214,
+            "finger": 20.01969669059418,
+            "torso": 9.902187681707847
+          },
+          "arm": {
+            "speed_pred_rms": 69.67447770636089,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7892100751025907,
+            "peak_speed_retention": 0.4268414212892493,
+            "jerk_all": {
+              "pred_rms": 22274.132915367893,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8410968572533688,
+              "matched_err_rms": 34575.462015037396
+            },
+            "jerk_intra": {
+              "pred_rms": 14752.711597346693,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5771041777449871,
+              "matched_err_rms": 29215.432353170367
+            },
+            "jerk_seam": {
+              "pred_rms": 36236.08961047866,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2490782200093562,
+              "matched_err_rms": 46887.43000421804
+            },
+            "amp_pred_deg": 23.48827674576308,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 5.979962694443653
+          },
+          "finger": {
+            "speed_pred_rms": 32.05859382418629,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5903065735285916,
+            "peak_speed_retention": 0.1279236833055187,
+            "jerk_all": {
+              "pred_rms": 12026.325381811977,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5874921585763578,
+              "matched_err_rms": 23692.206399723076
+            },
+            "jerk_intra": {
+              "pred_rms": 7999.23010387015,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3838212169084074,
+              "matched_err_rms": 22361.06872234607
+            },
+            "jerk_seam": {
+              "pred_rms": 19524.104093758117,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0093534274690912,
+              "matched_err_rms": 27223.95103249635
+            },
+            "amp_pred_deg": 11.47833965541996,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.183712298072555
+          },
+          "face": {
+            "all_rmse": 0.10271404814764133,
+            "mouth_jaw_mse": 0.00407608395569832,
+            "mouth_jaw_rmse": 0.06384421630577292,
+            "upper_face_rmse": 0.13354223633162227,
+            "upper_face_jerk_pred": 250.17394777330583,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.1247798577699881,
+            "mouth_jaw_jerk_pred": 386.6932076050402,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 1.0323330169777751
+          }
+        },
+        "first30": {
+          "pck_all": 0.7822695035460993,
+          "pose_rms_deg": {
+            "all": 26.773124326156942,
+            "arm": 44.47202635205306,
+            "finger": 22.10124746793014,
+            "torso": 9.70866796196169
+          },
+          "arm": {
+            "speed_pred_rms": 65.79194744705711,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6885930833697471,
+            "peak_speed_retention": 0.3811763869044298,
+            "jerk_all": {
+              "pred_rms": 15604.186006308539,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5497815646415127,
+              "matched_err_rms": 32073.06441496986
+            },
+            "jerk_intra": {
+              "pred_rms": 15604.186006308539,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5497815646415127,
+              "matched_err_rms": 32073.06441496986
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.98955210549195,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.3638728994775065
+          },
+          "finger": {
+            "speed_pred_rms": 36.89302723842023,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7629193679721645,
+            "peak_speed_retention": 0.4107693415377882,
+            "jerk_all": {
+              "pred_rms": 10126.335393407417,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5471596706522458,
+              "matched_err_rms": 21260.078495644833
+            },
+            "jerk_intra": {
+              "pred_rms": 10126.335393407417,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5471596706522458,
+              "matched_err_rms": 21260.078495644833
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.625014586755112,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.9558354838926686
+          },
+          "face": {
+            "all_rmse": 0.12585548000853325,
+            "mouth_jaw_mse": 0.005772757803150581,
+            "mouth_jaw_rmse": 0.07597866676344472,
+            "upper_face_rmse": 0.16481747904525937,
+            "upper_face_jerk_pred": 296.390466049539,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1694760422391106,
+            "mouth_jaw_jerk_pred": 356.8985321922796,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.992668425371904
+          }
+        },
+        "later150": {
+          "pck_all": 0.8277836879432624,
+          "pose_rms_deg": {
+            "all": 22.823239205158266,
+            "arm": 36.036042715103434,
+            "finger": 19.576845475518454,
+            "torso": 9.940439544677877
+          },
+          "arm": {
+            "speed_pred_rms": 70.4004047761415,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.8109724973711218,
+            "peak_speed_retention": 0.4268414212892493,
+            "jerk_all": {
+              "pred_rms": 23272.587841699842,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8907990061164827,
+              "matched_err_rms": 35006.901802628316
+            },
+            "jerk_intra": {
+              "pred_rms": 14525.695841313349,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5860292897279603,
+              "matched_err_rms": 28434.23103280189
+            },
+            "jerk_seam": {
+              "pred_rms": 36236.08961047866,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2490782200093562,
+              "matched_err_rms": 46887.43000421804
+            },
+            "amp_pred_deg": 23.58675628780778,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.637295904939382
+          },
+          "finger": {
+            "speed_pred_rms": 31.037192430322918,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5603884341338073,
+            "peak_speed_retention": 0.1279236833055187,
+            "jerk_all": {
+              "pred_rms": 12337.287880782958,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.5930140631701272,
+              "matched_err_rms": 24103.941404827907
+            },
+            "jerk_intra": {
+              "pred_rms": 7353.471488656936,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.34361881702621927,
+              "matched_err_rms": 22635.526384786288
+            },
+            "jerk_seam": {
+              "pred_rms": 19524.104093758117,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0093534274690912,
+              "matched_err_rms": 27223.95103249635
+            },
+            "amp_pred_deg": 10.453445428515982,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.7482229548787505
+          },
+          "face": {
+            "all_rmse": 0.09742838628764984,
+            "mouth_jaw_mse": 0.0037367491862078683,
+            "mouth_jaw_rmse": 0.061128955382926904,
+            "upper_face_rmse": 0.12636168082759155,
+            "upper_face_jerk_pred": 240.91523277861853,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.113465037515457,
+            "mouth_jaw_jerk_pred": 391.8157095149599,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 1.0386745689240773
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend4": {
+      "eval_seconds_8seqs": 32.97716021537781,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8176713947990544,
+          "pose_rms_deg": {
+            "all": 23.695256515451856,
+            "arm": 37.59920579210982,
+            "finger": 20.266388283449373,
+            "torso": 9.884457953025239
+          },
+          "arm": {
+            "speed_pred_rms": 67.96640622635502,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7698625713193946,
+            "peak_speed_retention": 0.3408070913063389,
+            "jerk_all": {
+              "pred_rms": 16041.33308404765,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.6057391726273679,
+              "matched_err_rms": 30724.90255027357
+            },
+            "jerk_intra": {
+              "pred_rms": 15844.144225780623,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.6197994019714064,
+              "matched_err_rms": 29706.857842939316
+            },
+            "jerk_seam": {
+              "pred_rms": 16606.251402821155,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5724267482014798,
+              "matched_err_rms": 33533.33946893053
+            },
+            "amp_pred_deg": 24.083945870306515,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 5.384293569900219
+          },
+          "finger": {
+            "speed_pred_rms": 30.399163120777196,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5597508711197563,
+            "peak_speed_retention": 0.14189897970223742,
+            "jerk_all": {
+              "pred_rms": 8547.883919009233,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.41756851036423953,
+              "matched_err_rms": 22294.800274747922
+            },
+            "jerk_intra": {
+              "pred_rms": 8215.805081638679,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3942129759201666,
+              "matched_err_rms": 22525.209764450632
+            },
+            "jerk_seam": {
+              "pred_rms": 9454.934908788546,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.48879943022501643,
+              "matched_err_rms": 21604.76142139815
+            },
+            "amp_pred_deg": 11.913823095089377,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 5.748228858403138
+          },
+          "face": {
+            "all_rmse": 0.10243992698487031,
+            "mouth_jaw_mse": 0.00408507293799358,
+            "mouth_jaw_rmse": 0.06391457531732163,
+            "upper_face_rmse": 0.13305605043052926,
+            "upper_face_jerk_pred": 244.0393556324806,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.097198785731717,
+            "mouth_jaw_jerk_pred": 378.2123985230535,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 1.009692279944292
+          }
+        },
+        "first30": {
+          "pck_all": 0.7822695035460993,
+          "pose_rms_deg": {
+            "all": 26.773124326156942,
+            "arm": 44.47202635205306,
+            "finger": 22.10124746793014,
+            "torso": 9.70866796196169
+          },
+          "arm": {
+            "speed_pred_rms": 65.79194744705711,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6885930833697471,
+            "peak_speed_retention": 0.3811763869044298,
+            "jerk_all": {
+              "pred_rms": 15604.186006308539,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5497815646415127,
+              "matched_err_rms": 32073.06441496986
+            },
+            "jerk_intra": {
+              "pred_rms": 15604.186006308539,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5497815646415127,
+              "matched_err_rms": 32073.06441496986
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.98955210549195,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.3638728994775065
+          },
+          "finger": {
+            "speed_pred_rms": 36.89302723842023,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7629193679721645,
+            "peak_speed_retention": 0.4107693415377882,
+            "jerk_all": {
+              "pred_rms": 10126.335393407417,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5471596706522458,
+              "matched_err_rms": 21260.078495644833
+            },
+            "jerk_intra": {
+              "pred_rms": 10126.335393407417,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.5471596706522458,
+              "matched_err_rms": 21260.078495644833
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.625014586755112,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.9558354838926686
+          },
+          "face": {
+            "all_rmse": 0.12585548000853325,
+            "mouth_jaw_mse": 0.005772757803150581,
+            "mouth_jaw_rmse": 0.07597866676344472,
+            "upper_face_rmse": 0.16481747904525937,
+            "upper_face_jerk_pred": 296.390466049539,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1694760422391106,
+            "mouth_jaw_jerk_pred": 356.8985321922796,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.992668425371904
+          }
+        },
+        "later150": {
+          "pck_all": 0.8247517730496454,
+          "pose_rms_deg": {
+            "all": 23.030375167654242,
+            "arm": 36.067826464390244,
+            "finger": 19.879103725744354,
+            "torso": 9.919242113741573
+          },
+          "arm": {
+            "speed_pred_rms": 68.37882542941318,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7876850566715514,
+            "peak_speed_retention": 0.3408070913063389,
+            "jerk_all": {
+              "pred_rms": 16118.760542556034,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6169737533619181,
+              "matched_err_rms": 30475.9004519976
+            },
+            "jerk_intra": {
+              "pred_rms": 15905.262639056267,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6416869710842058,
+              "matched_err_rms": 29067.287739669227
+            },
+            "jerk_seam": {
+              "pred_rms": 16606.251402821155,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5724267482014798,
+              "matched_err_rms": 33533.33946893053
+            },
+            "amp_pred_deg": 24.29691003437267,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 5.927142158374494
+          },
+          "finger": {
+            "speed_pred_rms": 28.97628500409468,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5231779587317072,
+            "peak_speed_retention": 0.14189897970223742,
+            "jerk_all": {
+              "pred_rms": 8231.681278548822,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.3956706537842344,
+              "matched_err_rms": 22475.991902202797
+            },
+            "jerk_intra": {
+              "pred_rms": 7647.767034779565,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.357370891481221,
+              "matched_err_rms": 22839.204926279897
+            },
+            "jerk_seam": {
+              "pred_rms": 9454.934908788546,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.48879943022501643,
+              "matched_err_rms": 21604.76142139815
+            },
+            "amp_pred_deg": 11.022649442037064,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.179018941357668
+          },
+          "face": {
+            "all_rmse": 0.09708144003445257,
+            "mouth_jaw_mse": 0.0037475359649621794,
+            "mouth_jaw_rmse": 0.06121712150176762,
+            "upper_face_rmse": 0.12574472071478368,
+            "upper_face_jerk_pred": 233.3722967049816,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.078603001182841,
+            "mouth_jaw_jerk_pred": 381.92259490289564,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 1.0124486512146444
+          }
+        }
+      }
+    }
+  },
+  "ab1_v_pred": {
+    "cfg_1.00_blend0": {
+      "eval_seconds_8seqs": 31.122823238372803,
+      "metrics": {
+        "full": {
+          "pck_all": 0.831604609929078,
+          "pose_rms_deg": {
+            "all": 22.63618447234301,
+            "arm": 36.69113863205121,
+            "finger": 19.025549065678927,
+            "torso": 9.691232755229382
+          },
+          "arm": {
+            "speed_pred_rms": 106.88306348300918,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 1.2106756065559954,
+            "peak_speed_retention": 0.47075311115824914,
+            "jerk_all": {
+              "pred_rms": 45441.09298802107,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 1.7159078940402983,
+              "matched_err_rms": 52805.89419212496
+            },
+            "jerk_intra": {
+              "pred_rms": 16278.01967630613,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.6367719655213027,
+              "matched_err_rms": 30210.62959648621
+            },
+            "jerk_seam": {
+              "pred_rms": 85700.96471771112,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 2.9541600546138294,
+              "matched_err_rms": 91053.56337059924
+            },
+            "amp_pred_deg": 21.141178078266304,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 8.32706136194043
+          },
+          "finger": {
+            "speed_pred_rms": 49.82009506540811,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.9173555699982802,
+            "peak_speed_retention": 0.09627826042818835,
+            "jerk_all": {
+              "pred_rms": 22375.648225298148,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 1.093061883666169,
+              "matched_err_rms": 30209.607213178067
+            },
+            "jerk_intra": {
+              "pred_rms": 10283.621653497308,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.4934315085349691,
+              "matched_err_rms": 23142.42510700854
+            },
+            "jerk_seam": {
+              "pred_rms": 40731.95461951606,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 2.105752858379191,
+              "matched_err_rms": 44929.15961660945
+            },
+            "amp_pred_deg": 10.28737390656185,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 7.374678046930665
+          },
+          "face": {
+            "all_rmse": 0.11344510709361036,
+            "mouth_jaw_mse": 0.008896434434639736,
+            "mouth_jaw_rmse": 0.09432091196887218,
+            "upper_face_rmse": 0.1316807501058026,
+            "upper_face_jerk_pred": 257.60012783132083,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.1581678976669214,
+            "mouth_jaw_jerk_pred": 360.20009974667715,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9616058631859353
+          }
+        },
+        "first30": {
+          "pck_all": 0.827304964539007,
+          "pose_rms_deg": {
+            "all": 23.71496136938174,
+            "arm": 38.990503806507554,
+            "finger": 19.714727279063553,
+            "torso": 9.636032756701413
+          },
+          "arm": {
+            "speed_pred_rms": 80.42904492849307,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.8417881851629587,
+            "peak_speed_retention": 0.4730763925265119,
+            "jerk_all": {
+              "pred_rms": 17315.365128427376,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.6100714595940622,
+              "matched_err_rms": 33042.79059417954
+            },
+            "jerk_intra": {
+              "pred_rms": 17315.365128427376,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.6100714595940622,
+              "matched_err_rms": 33042.79059417954
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 23.578775002925365,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 1.7746500020440905
+          },
+          "finger": {
+            "speed_pred_rms": 43.88801796515317,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.907570384808558,
+            "peak_speed_retention": 0.5083053852175687,
+            "jerk_all": {
+              "pred_rms": 12934.535108562812,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6988960660584745,
+              "matched_err_rms": 22410.471377268466
+            },
+            "jerk_intra": {
+              "pred_rms": 12934.535108562812,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6988960660584745,
+              "matched_err_rms": 22410.471377268466
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 13.134079565486024,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.5350995373764196
+          },
+          "face": {
+            "all_rmse": 0.12832059365841036,
+            "mouth_jaw_mse": 0.009448984223035393,
+            "mouth_jaw_rmse": 0.09720588574276454,
+            "upper_face_rmse": 0.15607855108048885,
+            "upper_face_jerk_pred": 235.77730794627945,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.930313031393932,
+            "mouth_jaw_jerk_pred": 307.9948968661731,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8566491081280487
+          }
+        },
+        "later150": {
+          "pck_all": 0.8324645390070922,
+          "pose_rms_deg": {
+            "all": 22.41419948177668,
+            "arm": 36.21375025487728,
+            "finger": 18.884695559184877,
+            "torso": 9.70223506835371
+          },
+          "arm": {
+            "speed_pred_rms": 111.27437472834569,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 1.2818173113322606,
+            "peak_speed_retention": 0.47075311115824914,
+            "jerk_all": {
+              "pred_rms": 48811.94242376262,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 1.8683624740602462,
+              "matched_err_rms": 55622.4507069055
+            },
+            "jerk_intra": {
+              "pred_rms": 16000.407008966447,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6455255057836241,
+              "matched_err_rms": 29438.352096178744
+            },
+            "jerk_seam": {
+              "pred_rms": 85700.96471771112,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 2.9541600546138294,
+              "matched_err_rms": 91053.56337059924
+            },
+            "amp_pred_deg": 20.61910683120502,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 9.604945361542143
+          },
+          "finger": {
+            "speed_pred_rms": 50.88725509332891,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.9187889421099131,
+            "peak_speed_retention": 0.09627826042818835,
+            "jerk_all": {
+              "pred_rms": 23678.593112920877,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 1.13815441835619,
+              "matched_err_rms": 31408.450666765842
+            },
+            "jerk_intra": {
+              "pred_rms": 9482.927039788729,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.4431256959906016,
+              "matched_err_rms": 23326.92981238126
+            },
+            "jerk_seam": {
+              "pred_rms": 40731.95461951606,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 2.105752858379191,
+              "matched_err_rms": 44929.15961660945
+            },
+            "amp_pred_deg": 9.61744587016678,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.584222513227953
+          },
+          "face": {
+            "all_rmse": 0.11022937828368394,
+            "mouth_jaw_mse": 0.008785924476960603,
+            "mouth_jaw_rmse": 0.0937332623830015,
+            "upper_face_rmse": 0.12623660767239925,
+            "upper_face_jerk_pred": 261.33477668241954,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.2078403410471652,
+            "mouth_jaw_jerk_pred": 368.81309334493574,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9776963287608568
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "eval_seconds_8seqs": 29.305198669433594,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8342789598108747,
+          "pose_rms_deg": {
+            "all": 22.33178619761535,
+            "arm": 36.29768327961862,
+            "finger": 18.724727247599223,
+            "torso": 9.608649659563232
+          },
+          "arm": {
+            "speed_pred_rms": 84.74920973926355,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.9599631369336146,
+            "peak_speed_retention": 0.3036121080316339,
+            "jerk_all": {
+              "pred_rms": 18103.156952793426,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.6835960114457965,
+              "matched_err_rms": 32011.61098264664
+            },
+            "jerk_intra": {
+              "pred_rms": 17974.1242562574,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.7031210588743056,
+              "matched_err_rms": 31158.475038056386
+            },
+            "jerk_seam": {
+              "pred_rms": 18476.455153335297,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.6368937146114396,
+              "matched_err_rms": 34392.272474959485
+            },
+            "amp_pred_deg": 22.29411832222195,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 7.174121117984782
+          },
+          "finger": {
+            "speed_pred_rms": 38.63838251657981,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.7114626210723449,
+            "peak_speed_retention": 0.1215032122147706,
+            "jerk_all": {
+              "pred_rms": 10315.118949228676,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5038988473253161,
+              "matched_err_rms": 22858.180098848814
+            },
+            "jerk_intra": {
+              "pred_rms": 10564.995268320585,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.5069324532315265,
+              "matched_err_rms": 23344.745395562735
+            },
+            "jerk_seam": {
+              "pred_rms": 9544.483769533947,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4934289102301051,
+              "matched_err_rms": 21367.098375419115
+            },
+            "amp_pred_deg": 11.102752180182057,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.5592997733104585
+          },
+          "face": {
+            "all_rmse": 0.11200877063057793,
+            "mouth_jaw_mse": 0.00850261648151059,
+            "mouth_jaw_rmse": 0.09220963334441033,
+            "upper_face_rmse": 0.13074682191900153,
+            "upper_face_jerk_pred": 206.72203895049608,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 0.9294204597968576,
+            "mouth_jaw_jerk_pred": 322.55003525355454,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.8610936123804044
+          }
+        },
+        "first30": {
+          "pck_all": 0.827304964539007,
+          "pose_rms_deg": {
+            "all": 23.71496136938174,
+            "arm": 38.990503806507554,
+            "finger": 19.714727279063553,
+            "torso": 9.636032756701413
+          },
+          "arm": {
+            "speed_pred_rms": 80.42904492849307,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.8417881851629587,
+            "peak_speed_retention": 0.4730763925265119,
+            "jerk_all": {
+              "pred_rms": 17315.365128427376,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.6100714595940622,
+              "matched_err_rms": 33042.79059417954
+            },
+            "jerk_intra": {
+              "pred_rms": 17315.365128427376,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.6100714595940622,
+              "matched_err_rms": 33042.79059417954
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 23.578775002925365,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 1.7746500020440905
+          },
+          "finger": {
+            "speed_pred_rms": 43.88801796515317,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.907570384808558,
+            "peak_speed_retention": 0.5083053852175687,
+            "jerk_all": {
+              "pred_rms": 12934.535108562812,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6988960660584745,
+              "matched_err_rms": 22410.471377268466
+            },
+            "jerk_intra": {
+              "pred_rms": 12934.535108562812,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6988960660584745,
+              "matched_err_rms": 22410.471377268466
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 13.134079565486024,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.5350995373764196
+          },
+          "face": {
+            "all_rmse": 0.12832059365841036,
+            "mouth_jaw_mse": 0.009448984223035393,
+            "mouth_jaw_rmse": 0.09720588574276454,
+            "upper_face_rmse": 0.15607855108048885,
+            "upper_face_jerk_pred": 235.77730794627945,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.930313031393932,
+            "mouth_jaw_jerk_pred": 307.9948968661731,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8566491081280487
+          }
+        },
+        "later150": {
+          "pck_all": 0.8356737588652482,
+          "pose_rms_deg": {
+            "all": 22.044739308527795,
+            "arm": 35.734777127386,
+            "finger": 18.520377918898177,
+            "torso": 9.603163670302877
+          },
+          "arm": {
+            "speed_pred_rms": 85.55928174588409,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.9855941114454195,
+            "peak_speed_retention": 0.3036121080316339,
+            "jerk_all": {
+              "pred_rms": 18241.346650954296,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6982194493119788,
+              "matched_err_rms": 31822.450230080238
+            },
+            "jerk_intra": {
+              "pred_rms": 18139.65305741298,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.7318319282793272,
+              "matched_err_rms": 30655.221341521603
+            },
+            "jerk_seam": {
+              "pred_rms": 18476.455153335297,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.6368937146114396,
+              "matched_err_rms": 34392.272474959485
+            },
+            "amp_pred_deg": 22.028198473560277,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 8.195853719186886
+          },
+          "finger": {
+            "speed_pred_rms": 37.53886150996779,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.677778567374041,
+            "peak_speed_retention": 0.1215032122147706,
+            "jerk_all": {
+              "pred_rms": 9769.318575003743,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.4695799724014144,
+              "matched_err_rms": 22937.839655159656
+            },
+            "jerk_intra": {
+              "pred_rms": 9864.107684779203,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.46093780589093397,
+              "matched_err_rms": 23579.0045879308
+            },
+            "jerk_seam": {
+              "pred_rms": 9544.483769533947,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4934289102301051,
+              "matched_err_rms": 21367.098375419115
+            },
+            "amp_pred_deg": 10.650094739622807,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.551573643771926
+          },
+          "face": {
+            "all_rmse": 0.10845239825120846,
+            "mouth_jaw_mse": 0.008313342933205627,
+            "mouth_jaw_rmse": 0.09117753524419064,
+            "upper_face_rmse": 0.12506628206205683,
+            "upper_face_jerk_pred": 201.04664291659398,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.929199890001101,
+            "mouth_jaw_jerk_pred": 325.1007622513871,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.8618181606509978
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend0": {
+      "eval_seconds_8seqs": 33.10113024711609,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8317523640661939,
+          "pose_rms_deg": {
+            "all": 22.613916919080527,
+            "arm": 36.63030506943527,
+            "finger": 19.016960392833365,
+            "torso": 9.692747066270393
+          },
+          "arm": {
+            "speed_pred_rms": 106.85711894578223,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 1.2103817300771549,
+            "peak_speed_retention": 0.47062103852815457,
+            "jerk_all": {
+              "pred_rms": 45414.881896572624,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 1.714918133104318,
+              "matched_err_rms": 52776.220073497105
+            },
+            "jerk_intra": {
+              "pred_rms": 16280.723088458257,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.6368777189915623,
+              "matched_err_rms": 30209.277809638683
+            },
+            "jerk_seam": {
+              "pred_rms": 85644.79077937518,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 2.9522237076276667,
+              "matched_err_rms": 90987.18386498503
+            },
+            "amp_pred_deg": 21.14157429713381,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 8.326665143072923
+          },
+          "finger": {
+            "speed_pred_rms": 49.810991301612454,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.9171879390771642,
+            "peak_speed_retention": 0.09615066929623273,
+            "jerk_all": {
+              "pred_rms": 22361.871006205554,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 1.0923888594524613,
+              "matched_err_rms": 30195.97871548627
+            },
+            "jerk_intra": {
+              "pred_rms": 10294.555461963766,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.49395613748257355,
+              "matched_err_rms": 23146.645455604903
+            },
+            "jerk_seam": {
+              "pred_rms": 40694.07560810845,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 2.103794596437449,
+              "matched_err_rms": 44886.727130478845
+            },
+            "amp_pred_deg": 10.284276711772707,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 7.377775241719808
+          },
+          "face": {
+            "all_rmse": 0.11248020696218589,
+            "mouth_jaw_mse": 0.008602235505771135,
+            "mouth_jaw_rmse": 0.09274823721112513,
+            "upper_face_rmse": 0.1311775651256793,
+            "upper_face_jerk_pred": 259.28331353467246,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.1657354857106288,
+            "mouth_jaw_jerk_pred": 363.5213955426735,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9704725389948843
+          }
+        },
+        "first30": {
+          "pck_all": 0.8272163120567376,
+          "pose_rms_deg": {
+            "all": 23.715274833010657,
+            "arm": 38.99559548060946,
+            "finger": 19.71206547589875,
+            "torso": 9.658495262493247
+          },
+          "arm": {
+            "speed_pred_rms": 80.44162661845068,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.841919867914695,
+            "peak_speed_retention": 0.4721623837247064,
+            "jerk_all": {
+              "pred_rms": 17320.82754072409,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.610263916514147,
+              "matched_err_rms": 33043.27427715376
+            },
+            "jerk_intra": {
+              "pred_rms": 17320.82754072409,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.610263916514147,
+              "matched_err_rms": 33043.27427715376
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 23.527380814314125,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 1.826044190655331
+          },
+          "finger": {
+            "speed_pred_rms": 43.80611726867004,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.9058767415302879,
+            "peak_speed_retention": 0.5090443710227719,
+            "jerk_all": {
+              "pred_rms": 12943.557177190485,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6993835585132606,
+              "matched_err_rms": 22413.29838799255
+            },
+            "jerk_intra": {
+              "pred_rms": 12943.557177190485,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6993835585132606,
+              "matched_err_rms": 22413.29838799255
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 13.11736794825516,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.5518111546072841
+          },
+          "face": {
+            "all_rmse": 0.12734162519336792,
+            "mouth_jaw_mse": 0.009115022336012859,
+            "mouth_jaw_rmse": 0.0954726261082875,
+            "upper_face_rmse": 0.155577521108041,
+            "upper_face_jerk_pred": 235.2796848844869,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.9283495463446699,
+            "mouth_jaw_jerk_pred": 306.69632308677785,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8530372883177979
+          }
+        },
+        "later150": {
+          "pck_all": 0.8326595744680851,
+          "pose_rms_deg": {
+            "all": 22.387144391964018,
+            "arm": 36.13867465746923,
+            "finger": 18.874867788514113,
+            "torso": 9.699582912770584
+          },
+          "arm": {
+            "speed_pred_rms": 111.24287689926373,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 1.2814544743117409,
+            "peak_speed_retention": 0.47062103852815457,
+            "jerk_all": {
+              "pred_rms": 48782.799994022316,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 1.867246996588421,
+              "matched_err_rms": 55589.15598116755
+            },
+            "jerk_intra": {
+              "pred_rms": 16002.344424842422,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6456036695054939,
+              "matched_err_rms": 29436.4684992321
+            },
+            "jerk_seam": {
+              "pred_rms": 85644.79077937518,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 2.9522237076276667,
+              "matched_err_rms": 90987.18386498503
+            },
+            "amp_pred_deg": 20.63133216535286,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 9.592720027394304
+          },
+          "finger": {
+            "speed_pred_rms": 50.89026347949669,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.9188432596780248,
+            "peak_speed_retention": 0.09615066929623273,
+            "jerk_all": {
+              "pred_rms": 23662.34230476756,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 1.1373732938606023,
+              "matched_err_rms": 31392.619260876334
+            },
+            "jerk_intra": {
+              "pred_rms": 9494.668163046515,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.44367434446100407,
+              "matched_err_rms": 23331.495032390503
+            },
+            "jerk_seam": {
+              "pred_rms": 40694.07560810845,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 2.103794596437449,
+              "matched_err_rms": 44886.727130478845
+            },
+            "amp_pred_deg": 9.618032470479093,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.58363591291564
+          },
+          "face": {
+            "all_rmse": 0.10926563251329195,
+            "mouth_jaw_mse": 0.00849967813972279,
+            "mouth_jaw_rmse": 0.0921936990239723,
+            "upper_face_rmse": 0.12573062990352674,
+            "upper_face_jerk_pred": 263.37173701441634,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.2172547897988077,
+            "mouth_jaw_jerk_pred": 372.83124291469284,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9883481471307901
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend4": {
+      "eval_seconds_8seqs": 27.493239402770996,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8346040189125296,
+          "pose_rms_deg": {
+            "all": 22.310927859355886,
+            "arm": 36.24255330435156,
+            "finger": 18.715901463524528,
+            "torso": 9.610799445726386
+          },
+          "arm": {
+            "speed_pred_rms": 84.74339810138156,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.9598973079052486,
+            "peak_speed_retention": 0.30291359539648777,
+            "jerk_all": {
+              "pred_rms": 18105.52707625417,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.6836855100315196,
+              "matched_err_rms": 32009.85241469053
+            },
+            "jerk_intra": {
+              "pred_rms": 17978.560769491218,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.7032946086861461,
+              "matched_err_rms": 31159.885578154674
+            },
+            "jerk_seam": {
+              "pred_rms": 18472.92802773597,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.636772132624732,
+              "matched_err_rms": 34382.08428652288
+            },
+            "amp_pred_deg": 22.283766882254294,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 7.184472557952439
+          },
+          "finger": {
+            "speed_pred_rms": 38.646503050454456,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.7116121474225353,
+            "peak_speed_retention": 0.12117807638881914,
+            "jerk_all": {
+              "pred_rms": 10321.797585769744,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5042251021432501,
+              "matched_err_rms": 22860.32513694333
+            },
+            "jerk_intra": {
+              "pred_rms": 10575.965426703902,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.5074588263306483,
+              "matched_err_rms": 23349.18132861274
+            },
+            "jerk_seam": {
+              "pred_rms": 9537.242269453402,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.49305454053348724,
+              "matched_err_rms": 21361.9063336519
+            },
+            "amp_pred_deg": 11.098533712592397,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.563518240900118
+          },
+          "face": {
+            "all_rmse": 0.11103396496043404,
+            "mouth_jaw_mse": 0.008207273916630651,
+            "mouth_jaw_rmse": 0.09059400596414009,
+            "upper_face_rmse": 0.1302496344152822,
+            "upper_face_jerk_pred": 208.06490370246368,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 0.9354579678514178,
+            "mouth_jaw_jerk_pred": 325.9449339611629,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.8701567817255946
+          }
+        },
+        "first30": {
+          "pck_all": 0.8272163120567376,
+          "pose_rms_deg": {
+            "all": 23.715274833010657,
+            "arm": 38.99559548060946,
+            "finger": 19.71206547589875,
+            "torso": 9.658495262493247
+          },
+          "arm": {
+            "speed_pred_rms": 80.44162661845068,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.841919867914695,
+            "peak_speed_retention": 0.4721623837247064,
+            "jerk_all": {
+              "pred_rms": 17320.82754072409,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.610263916514147,
+              "matched_err_rms": 33043.27427715376
+            },
+            "jerk_intra": {
+              "pred_rms": 17320.82754072409,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.610263916514147,
+              "matched_err_rms": 33043.27427715376
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 23.527380814314125,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 1.826044190655331
+          },
+          "finger": {
+            "speed_pred_rms": 43.80611726867004,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.9058767415302879,
+            "peak_speed_retention": 0.5090443710227719,
+            "jerk_all": {
+              "pred_rms": 12943.557177190485,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6993835585132606,
+              "matched_err_rms": 22413.29838799255
+            },
+            "jerk_intra": {
+              "pred_rms": 12943.557177190485,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.6993835585132606,
+              "matched_err_rms": 22413.29838799255
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 13.11736794825516,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.5518111546072841
+          },
+          "face": {
+            "all_rmse": 0.12734162519336792,
+            "mouth_jaw_mse": 0.009115022336012859,
+            "mouth_jaw_rmse": 0.0954726261082875,
+            "upper_face_rmse": 0.155577521108041,
+            "upper_face_jerk_pred": 235.2796848844869,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.9283495463446699,
+            "mouth_jaw_jerk_pred": 306.69632308677785,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8530372883177979
+          }
+        },
+        "later150": {
+          "pck_all": 0.836081560283688,
+          "pose_rms_deg": {
+            "all": 22.019313119473402,
+            "arm": 35.66645357538441,
+            "finger": 18.51023652052041,
+            "torso": 9.601231849926792
+          },
+          "arm": {
+            "speed_pred_rms": 85.55012514695888,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.9854886326499294,
+            "peak_speed_retention": 0.30291359539648777,
+            "jerk_all": {
+              "pred_rms": 18243.188828475046,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6982899618787692,
+              "matched_err_rms": 31820.27236539907
+            },
+            "jerk_intra": {
+              "pred_rms": 18143.83868881519,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.7320007947229384,
+              "matched_err_rms": 30656.889634480685
+            },
+            "jerk_seam": {
+              "pred_rms": 18472.92802773597,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.636772132624732,
+              "matched_err_rms": 34382.08428652288
+            },
+            "amp_pred_deg": 22.02662003483132,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 8.197432157915841
+          },
+          "finger": {
+            "speed_pred_rms": 37.56732108740387,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.6782924159791079,
+            "peak_speed_retention": 0.12117807638881914,
+            "jerk_all": {
+              "pred_rms": 9775.489519304629,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.46987659000398857,
+              "matched_err_rms": 22939.864844840005
+            },
+            "jerk_intra": {
+              "pred_rms": 9875.836189563177,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.46148586471533715,
+              "matched_err_rms": 23583.834852264234
+            },
+            "jerk_seam": {
+              "pred_rms": 9537.242269453402,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.49305454053348724,
+              "matched_err_rms": 21361.9063336519
+            },
+            "amp_pred_deg": 10.648937613934903,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.55273076945983
+          },
+          "face": {
+            "all_rmse": 0.10747591241028956,
+            "mouth_jaw_mse": 0.008025724232754211,
+            "mouth_jaw_rmse": 0.08958640651769782,
+            "upper_face_rmse": 0.1245676029453606,
+            "upper_face_jerk_pred": 202.77872047806807,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.9372052277488334,
+            "mouth_jaw_jerk_pred": 329.29021203696055,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.8729240832681547
+          }
+        }
+      }
+    }
+  },
+  "ab2_linear_attn": {
+    "cfg_1.00_blend0": {
+      "eval_seconds_8seqs": 16.03890824317932,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8078014184397163,
+          "pose_rms_deg": {
+            "all": 24.156977957717487,
+            "arm": 37.567252688144464,
+            "finger": 20.98358656655592,
+            "torso": 9.759099463117055
+          },
+          "arm": {
+            "speed_pred_rms": 65.19477909987661,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7384680618138758,
+            "peak_speed_retention": 0.4050166310845277,
+            "jerk_all": {
+              "pred_rms": 21298.033808775996,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8042382332143685,
+              "matched_err_rms": 33942.959588773985
+            },
+            "jerk_intra": {
+              "pred_rms": 11162.374682829945,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.4366555273929857,
+              "matched_err_rms": 27775.895702464553
+            },
+            "jerk_seam": {
+              "pred_rms": 37665.57192488591,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2983532726987703,
+              "matched_err_rms": 47630.05285307388
+            },
+            "amp_pred_deg": 22.182513601126228,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 7.285725839080506
+          },
+          "finger": {
+            "speed_pred_rms": 32.68256440880344,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.6017959713421068,
+            "peak_speed_retention": 0.11526371242257752,
+            "jerk_all": {
+              "pred_rms": 12228.593782357764,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5973730736086541,
+              "matched_err_rms": 23609.0073409692
+            },
+            "jerk_intra": {
+              "pred_rms": 6889.716927314911,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3305842563420012,
+              "matched_err_rms": 21894.87489618716
+            },
+            "jerk_seam": {
+              "pred_rms": 21188.31608354931,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0953895430247302,
+              "matched_err_rms": 28038.97807726963
+            },
+            "amp_pred_deg": 11.318685415173869,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.343366538318646
+          },
+          "face": {
+            "all_rmse": 0.10164115327859274,
+            "mouth_jaw_mse": 0.004521008231647574,
+            "mouth_jaw_rmse": 0.06723844310844485,
+            "upper_face_rmse": 0.1298733202931862,
+            "upper_face_jerk_pred": 222.8824863457212,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0020776884351155,
+            "mouth_jaw_jerk_pred": 333.203699433192,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.8895350979512252
+          }
+        },
+        "first30": {
+          "pck_all": 0.7929964539007093,
+          "pose_rms_deg": {
+            "all": 26.075045202271422,
+            "arm": 42.98783417245989,
+            "finger": 21.65083042835751,
+            "torso": 9.945511162704229
+          },
+          "arm": {
+            "speed_pred_rms": 57.00092812361915,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.5965843294601537,
+            "peak_speed_retention": 0.32885169792208324,
+            "jerk_all": {
+              "pred_rms": 11591.415514198326,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.40839980728436936,
+              "matched_err_rms": 30322.403355550836
+            },
+            "jerk_intra": {
+              "pred_rms": 11591.415514198326,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.40839980728436936,
+              "matched_err_rms": 30322.403355550836
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.88731734865376,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.466107656315696
+          },
+          "finger": {
+            "speed_pred_rms": 32.508629389777376,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6722533997389664,
+            "peak_speed_retention": 0.25338330542822074,
+            "jerk_all": {
+              "pred_rms": 7675.600255901165,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.41473827845079786,
+              "matched_err_rms": 20167.277637581337
+            },
+            "jerk_intra": {
+              "pred_rms": 7675.600255901165,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.41473827845079786,
+              "matched_err_rms": 20167.277637581337
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.722009096261004,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.0528299933985608
+          },
+          "face": {
+            "all_rmse": 0.12184613052364934,
+            "mouth_jaw_mse": 0.005786288892646074,
+            "mouth_jaw_rmse": 0.07606765996562583,
+            "upper_face_rmse": 0.15823777672665218,
+            "upper_face_jerk_pred": 262.9098196603616,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0373705317188162,
+            "mouth_jaw_jerk_pred": 299.1436987544997,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8320306126744559
+          }
+        },
+        "later150": {
+          "pck_all": 0.8107624113475177,
+          "pose_rms_deg": {
+            "all": 23.75478697861714,
+            "arm": 36.386362721136265,
+            "finger": 20.8475752687903,
+            "torso": 9.721388189951014
+          },
+          "arm": {
+            "speed_pred_rms": 66.66284483954361,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7679179392972701,
+            "peak_speed_retention": 0.4050166310845277,
+            "jerk_all": {
+              "pred_rms": 22606.866293434377,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8653173494318479,
+              "matched_err_rms": 34554.3955310328
+            },
+            "jerk_intra": {
+              "pred_rms": 11049.357517236233,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.4457787914958011,
+              "matched_err_rms": 27082.405202299477
+            },
+            "jerk_seam": {
+              "pred_rms": 37665.57192488591,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2983532726987703,
+              "matched_err_rms": 47630.05285307388
+            },
+            "amp_pred_deg": 22.43258091242079,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 7.791471280326373
+          },
+          "finger": {
+            "speed_pred_rms": 32.716085173791264,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5907014876647594,
+            "peak_speed_retention": 0.11526371242257752,
+            "jerk_all": {
+              "pred_rms": 12878.30601759852,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.6190190787506963,
+              "matched_err_rms": 24176.540961903018
+            },
+            "jerk_intra": {
+              "pred_rms": 6672.688936038975,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.31180667282418884,
+              "matched_err_rms": 22317.50899429454
+            },
+            "jerk_seam": {
+              "pred_rms": 21188.31608354931,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0953895430247302,
+              "matched_err_rms": 28038.97807726963
+            },
+            "amp_pred_deg": 10.21268101081302,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.988987372581713
+          },
+          "face": {
+            "all_rmse": 0.09709692550768856,
+            "mouth_jaw_mse": 0.004267952099447874,
+            "mouth_jaw_rmse": 0.06532956527827101,
+            "upper_face_rmse": 0.12342064815942705,
+            "upper_face_jerk_pred": 214.88719836206113,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.9931683423508254,
+            "mouth_jaw_jerk_pred": 338.97123893042095,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.8985877720665322
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "eval_seconds_8seqs": 16.686795949935913,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8067228132387707,
+          "pose_rms_deg": {
+            "all": 24.189758798675307,
+            "arm": 37.53751812233809,
+            "finger": 21.044203815069796,
+            "torso": 9.770015333392656
+          },
+          "arm": {
+            "speed_pred_rms": 63.59049145462574,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7202961283502253,
+            "peak_speed_retention": 0.31515119709107753,
+            "jerk_all": {
+              "pred_rms": 13401.385842523421,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5060517308491632,
+              "matched_err_rms": 29589.91112945437
+            },
+            "jerk_intra": {
+              "pred_rms": 12978.882387700223,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5077146122581123,
+              "matched_err_rms": 28554.771995322233
+            },
+            "jerk_seam": {
+              "pred_rms": 14570.221535780487,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5022436630632418,
+              "matched_err_rms": 32436.304182483073
+            },
+            "amp_pred_deg": 22.956636013942383,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.511603426264351
+          },
+          "finger": {
+            "speed_pred_rms": 30.674310733791845,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5648172644102415,
+            "peak_speed_retention": 0.11454708352133569,
+            "jerk_all": {
+              "pred_rms": 7868.884897754658,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.38439906017861825,
+              "matched_err_rms": 21821.421180492944
+            },
+            "jerk_intra": {
+              "pred_rms": 7716.440582153845,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3702523337853197,
+              "matched_err_rms": 22046.110890304895
+            },
+            "jerk_seam": {
+              "pred_rms": 8299.918036400499,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4290875871959568,
+              "matched_err_rms": 21148.564460022993
+            },
+            "amp_pred_deg": 11.884290539879395,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 5.777761413613121
+          },
+          "face": {
+            "all_rmse": 0.10099766820315678,
+            "mouth_jaw_mse": 0.004474831849218162,
+            "mouth_jaw_rmse": 0.06689418397153943,
+            "upper_face_rmse": 0.12900363660528655,
+            "upper_face_jerk_pred": 203.13073117179118,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 0.9132739717692543,
+            "mouth_jaw_jerk_pred": 317.1105698447641,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.8465721787845542
+          }
+        },
+        "first30": {
+          "pck_all": 0.7929964539007093,
+          "pose_rms_deg": {
+            "all": 26.075045202271422,
+            "arm": 42.98783417245989,
+            "finger": 21.65083042835751,
+            "torso": 9.945511162704229
+          },
+          "arm": {
+            "speed_pred_rms": 57.00092812361915,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.5965843294601537,
+            "peak_speed_retention": 0.32885169792208324,
+            "jerk_all": {
+              "pred_rms": 11591.415514198326,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.40839980728436936,
+              "matched_err_rms": 30322.403355550836
+            },
+            "jerk_intra": {
+              "pred_rms": 11591.415514198326,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.40839980728436936,
+              "matched_err_rms": 30322.403355550836
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.88731734865376,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.466107656315696
+          },
+          "finger": {
+            "speed_pred_rms": 32.508629389777376,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6722533997389664,
+            "peak_speed_retention": 0.25338330542822074,
+            "jerk_all": {
+              "pred_rms": 7675.600255901165,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.41473827845079786,
+              "matched_err_rms": 20167.277637581337
+            },
+            "jerk_intra": {
+              "pred_rms": 7675.600255901165,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.41473827845079786,
+              "matched_err_rms": 20167.277637581337
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.722009096261004,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.0528299933985608
+          },
+          "face": {
+            "all_rmse": 0.12184613052364934,
+            "mouth_jaw_mse": 0.005786288892646074,
+            "mouth_jaw_rmse": 0.07606765996562583,
+            "upper_face_rmse": 0.15823777672665218,
+            "upper_face_jerk_pred": 262.9098196603616,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0373705317188162,
+            "mouth_jaw_jerk_pred": 299.1436987544997,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8320306126744559
+          }
+        },
+        "later150": {
+          "pck_all": 0.809468085106383,
+          "pose_rms_deg": {
+            "all": 23.794783470870406,
+            "arm": 36.34951915464702,
+            "finger": 20.920767801511,
+            "torso": 9.73453651080411
+          },
+          "arm": {
+            "speed_pred_rms": 64.78720499266517,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7463116383728855,
+            "peak_speed_retention": 0.31515119709107753,
+            "jerk_all": {
+              "pred_rms": 13701.81242384077,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.5244608365934235,
+              "matched_err_rms": 29456.128153910846
+            },
+            "jerk_intra": {
+              "pred_rms": 13312.306713156218,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5370759330897795,
+              "matched_err_rms": 28082.260214134385
+            },
+            "jerk_seam": {
+              "pred_rms": 14570.221535780487,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5022436630632418,
+              "matched_err_rms": 32436.304182483073
+            },
+            "amp_pred_deg": 23.348502292166177,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.875549900580985
+          },
+          "finger": {
+            "speed_pred_rms": 30.30687151131802,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5472022093444647,
+            "peak_speed_retention": 0.11454708352133569,
+            "jerk_all": {
+              "pred_rms": 7903.174133115199,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.37988036348895354,
+              "matched_err_rms": 22106.025935047623
+            },
+            "jerk_intra": {
+              "pred_rms": 7726.907490345601,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.36106902912443695,
+              "matched_err_rms": 22503.899631113898
+            },
+            "jerk_seam": {
+              "pred_rms": 8299.918036400499,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4290875871959568,
+              "matched_err_rms": 21148.564460022993
+            },
+            "amp_pred_deg": 10.956610787964383,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.2450575954303496
+          },
+          "face": {
+            "all_rmse": 0.09628779192739179,
+            "mouth_jaw_mse": 0.004212540440532582,
+            "mouth_jaw_rmse": 0.06490408647021065,
+            "upper_face_rmse": 0.12232124554707503,
+            "upper_face_jerk_pred": 190.3874672016101,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.8799351782994765,
+            "mouth_jaw_jerk_pred": 320.2375719489605,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.8489262015786528
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend0": {
+      "eval_seconds_8seqs": 18.586433172225952,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8066637115839244,
+          "pose_rms_deg": {
+            "all": 24.22622318795806,
+            "arm": 37.639219453449066,
+            "finger": 21.059823565579418,
+            "torso": 9.738172812534279
+          },
+          "arm": {
+            "speed_pred_rms": 66.6343177944771,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7547738667323821,
+            "peak_speed_retention": 0.42150764811945884,
+            "jerk_all": {
+              "pred_rms": 21735.634497104635,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8207625381147485,
+              "matched_err_rms": 34212.952843343344
+            },
+            "jerk_intra": {
+              "pred_rms": 11558.042021986856,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.4521334463448998,
+              "matched_err_rms": 27917.934448189473
+            },
+            "jerk_seam": {
+              "pred_rms": 38293.55372705538,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.320000155684325,
+              "matched_err_rms": 48143.50463897111
+            },
+            "amp_pred_deg": 22.49396847454292,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.974270965663813
+          },
+          "finger": {
+            "speed_pred_rms": 33.14553250464713,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.6103207716439955,
+            "peak_speed_retention": 0.11384414526831305,
+            "jerk_all": {
+              "pred_rms": 12415.29634892967,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.6064935896735993,
+              "matched_err_rms": 23632.66870628433
+            },
+            "jerk_intra": {
+              "pred_rms": 7157.692890726015,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.34344235131402734,
+              "matched_err_rms": 21894.498308880076
+            },
+            "jerk_seam": {
+              "pred_rms": 21354.160331081857,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.1039633274539233,
+              "matched_err_rms": 28118.13211907475
+            },
+            "amp_pred_deg": 11.440314981017194,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.2217369724753215
+          },
+          "face": {
+            "all_rmse": 0.10133006223476532,
+            "mouth_jaw_mse": 0.0043793344421023915,
+            "mouth_jaw_rmse": 0.0661765399677438,
+            "upper_face_rmse": 0.12997032148417695,
+            "upper_face_jerk_pred": 226.69845473655872,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.019234248588974,
+            "mouth_jaw_jerk_pred": 364.3780758602112,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9727595700556741
+          }
+        },
+        "first30": {
+          "pck_all": 0.7928191489361702,
+          "pose_rms_deg": {
+            "all": 26.063198513347423,
+            "arm": 42.89372872210018,
+            "finger": 21.676046768656647,
+            "torso": 9.883202095418932
+          },
+          "arm": {
+            "speed_pred_rms": 57.944634365618285,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6064613678545011,
+            "peak_speed_retention": 0.3332059620790663,
+            "jerk_all": {
+              "pred_rms": 11934.63544520662,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4204924592567058,
+              "matched_err_rms": 30427.239281003167
+            },
+            "jerk_intra": {
+              "pred_rms": 11934.63544520662,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4204924592567058,
+              "matched_err_rms": 30427.239281003167
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.98355922602474,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.369865778944714
+          },
+          "finger": {
+            "speed_pred_rms": 32.77295246483997,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6777193972041244,
+            "peak_speed_retention": 0.2632103536492344,
+            "jerk_all": {
+              "pred_rms": 7803.099560436906,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42162749106008834,
+              "matched_err_rms": 20224.243496345356
+            },
+            "jerk_intra": {
+              "pred_rms": 7803.099560436906,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42162749106008834,
+              "matched_err_rms": 20224.243496345356
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.739882051540116,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.0707029486776722
+          },
+          "face": {
+            "all_rmse": 0.12132172782899538,
+            "mouth_jaw_mse": 0.005497129692312172,
+            "mouth_jaw_rmse": 0.0741426307350378,
+            "upper_face_rmse": 0.15840935132876807,
+            "upper_face_jerk_pred": 257.39361843125135,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0156051042825094,
+            "mouth_jaw_jerk_pred": 325.262587476082,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9046770199893188
+          }
+        },
+        "later150": {
+          "pck_all": 0.8094326241134752,
+          "pose_rms_deg": {
+            "all": 23.841849856797545,
+            "arm": 36.49765220587283,
+            "finger": 20.934402347155817,
+            "torso": 9.708906989994265
+          },
+          "arm": {
+            "speed_pred_rms": 68.18669685597234,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7854718451209202,
+            "peak_speed_retention": 0.42150764811945884,
+            "jerk_all": {
+              "pred_rms": 23061.617854618067,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8827237608497696,
+              "matched_err_rms": 34850.73611303454
+            },
+            "jerk_intra": {
+              "pred_rms": 11459.203472591398,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.4623137469801057,
+              "matched_err_rms": 27235.34195393866
+            },
+            "jerk_seam": {
+              "pred_rms": 38293.55372705538,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.320000155684325,
+              "matched_err_rms": 48143.50463897111
+            },
+            "amp_pred_deg": 22.784038046888426,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 7.440014145858736
+          },
+          "finger": {
+            "speed_pred_rms": 33.217082572411215,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5997471881851277,
+            "peak_speed_retention": 0.11384414526831305,
+            "jerk_all": {
+              "pred_rms": 13073.821291208033,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.6284168741118303,
+              "matched_err_rms": 24195.24687027733
+            },
+            "jerk_intra": {
+              "pred_rms": 6982.094867872439,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.32626483730357925,
+              "matched_err_rms": 22303.784590895328
+            },
+            "jerk_seam": {
+              "pred_rms": 21354.160331081857,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.1039633274539233,
+              "matched_err_rms": 28118.13211907475
+            },
+            "amp_pred_deg": 10.368615666451563,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.83305271694317
+          },
+          "face": {
+            "all_rmse": 0.09683772759786927,
+            "mouth_jaw_mse": 0.0041557753920604375,
+            "mouth_jaw_rmse": 0.0644653037847526,
+            "upper_face_rmse": 0.1234991370105887,
+            "upper_face_jerk_pred": 220.720452162208,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0201285477579538,
+            "mouth_jaw_jerk_pred": 370.9811259507167,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9834436234137705
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend4": {
+      "eval_seconds_8seqs": 16.283433437347412,
+      "metrics": {
+        "full": {
+          "pck_all": 0.805718085106383,
+          "pose_rms_deg": {
+            "all": 24.25656579111284,
+            "arm": 37.59221596864532,
+            "finger": 21.12343727089525,
+            "torso": 9.752315256376729
+          },
+          "arm": {
+            "speed_pred_rms": 64.67168425356147,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7325429119378192,
+            "peak_speed_retention": 0.330241087110588,
+            "jerk_all": {
+              "pred_rms": 13708.455826397601,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5176470463379749,
+              "matched_err_rms": 29724.033577721075
+            },
+            "jerk_intra": {
+              "pred_rms": 13276.93142974168,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.519373848338207,
+              "matched_err_rms": 28673.030812166402
+            },
+            "jerk_seam": {
+              "pred_rms": 14902.348689945078,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5136922713154057,
+              "matched_err_rms": 32612.1588098676
+            },
+            "amp_pred_deg": 23.1544763047295,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.313763135477235
+          },
+          "finger": {
+            "speed_pred_rms": 31.003308653774848,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.570875223031517,
+            "peak_speed_retention": 0.11729610368637727,
+            "jerk_all": {
+              "pred_rms": 8113.558519339384,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.396351491991988,
+              "matched_err_rms": 21895.256577210348
+            },
+            "jerk_intra": {
+              "pred_rms": 7986.391158337382,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3832051751601117,
+              "matched_err_rms": 22114.81721138597
+            },
+            "jerk_seam": {
+              "pred_rms": 8475.582790830287,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4381690703266429,
+              "matched_err_rms": 21238.12170200546
+            },
+            "amp_pred_deg": 11.992070757483067,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 5.669981196009449
+          },
+          "face": {
+            "all_rmse": 0.10067395486867145,
+            "mouth_jaw_mse": 0.004342838392131212,
+            "mouth_jaw_rmse": 0.06590021541794239,
+            "upper_face_rmse": 0.12904147718955866,
+            "upper_face_jerk_pred": 206.86196955860376,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 0.9300495865739896,
+            "mouth_jaw_jerk_pred": 349.6476977434361,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9334347115284316
+          }
+        },
+        "first30": {
+          "pck_all": 0.7928191489361702,
+          "pose_rms_deg": {
+            "all": 26.063198513347423,
+            "arm": 42.89372872210018,
+            "finger": 21.676046768656647,
+            "torso": 9.883202095418932
+          },
+          "arm": {
+            "speed_pred_rms": 57.944634365618285,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6064613678545011,
+            "peak_speed_retention": 0.3332059620790663,
+            "jerk_all": {
+              "pred_rms": 11934.63544520662,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4204924592567058,
+              "matched_err_rms": 30427.239281003167
+            },
+            "jerk_intra": {
+              "pred_rms": 11934.63544520662,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4204924592567058,
+              "matched_err_rms": 30427.239281003167
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.98355922602474,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.369865778944714
+          },
+          "finger": {
+            "speed_pred_rms": 32.77295246483997,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6777193972041244,
+            "peak_speed_retention": 0.2632103536492344,
+            "jerk_all": {
+              "pred_rms": 7803.099560436906,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42162749106008834,
+              "matched_err_rms": 20224.243496345356
+            },
+            "jerk_intra": {
+              "pred_rms": 7803.099560436906,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42162749106008834,
+              "matched_err_rms": 20224.243496345356
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.739882051540116,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 1.0707029486776722
+          },
+          "face": {
+            "all_rmse": 0.12132172782899538,
+            "mouth_jaw_mse": 0.005497129692312172,
+            "mouth_jaw_rmse": 0.0741426307350378,
+            "upper_face_rmse": 0.15840935132876807,
+            "upper_face_jerk_pred": 257.39361843125135,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0156051042825094,
+            "mouth_jaw_jerk_pred": 325.262587476082,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9046770199893188
+          }
+        },
+        "later150": {
+          "pck_all": 0.8082978723404255,
+          "pose_rms_deg": {
+            "all": 23.878842464095108,
+            "arm": 36.43947377478031,
+            "finger": 21.011171358625816,
+            "torso": 9.725926521413335
+          },
+          "arm": {
+            "speed_pred_rms": 65.89307238798527,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7590505998347659,
+            "peak_speed_retention": 0.330241087110588,
+            "jerk_all": {
+              "pred_rms": 14003.902455118376,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.5360238609313361,
+              "matched_err_rms": 29595.68216590694
+            },
+            "jerk_intra": {
+              "pred_rms": 13600.697725245998,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5487108717409265,
+              "matched_err_rms": 28204.31912702568
+            },
+            "jerk_seam": {
+              "pred_rms": 14902.348689945078,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5136922713154057,
+              "matched_err_rms": 32612.1588098676
+            },
+            "amp_pred_deg": 23.564672201775227,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.659379990971935
+          },
+          "finger": {
+            "speed_pred_rms": 30.64939318752473,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5533865698086812,
+            "peak_speed_retention": 0.11729610368637727,
+            "jerk_all": {
+              "pred_rms": 8168.188066159008,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.3926187376559209,
+              "matched_err_rms": 22182.674838411756
+            },
+            "jerk_intra": {
+              "pred_rms": 8032.847315053795,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.37536522661559485,
+              "matched_err_rms": 22575.388588901966
+            },
+            "jerk_seam": {
+              "pred_rms": 8475.582790830287,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4381690703266429,
+              "matched_err_rms": 21238.12170200546
+            },
+            "amp_pred_deg": 11.091570486802022,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.110097896592711
+          },
+          "face": {
+            "all_rmse": 0.09601302983447918,
+            "mouth_jaw_mse": 0.00411198013209502,
+            "mouth_jaw_rmse": 0.06412472325160569,
+            "upper_face_rmse": 0.12232472720033287,
+            "upper_face_jerk_pred": 196.3902909640914,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.9076791042804124,
+            "mouth_jaw_jerk_pred": 353.85860120661494,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9380530722551964
+          }
+        }
+      }
+    }
+  },
+  "ab3_no_expr2ges": {
+    "cfg_1.00_blend0": {
+      "eval_seconds_8seqs": 28.040016651153564,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8131944444444444,
+          "pose_rms_deg": {
+            "all": 23.885747573612196,
+            "arm": 37.686225378345135,
+            "finger": 20.519238480820913,
+            "torso": 9.923676367570406
+          },
+          "arm": {
+            "speed_pred_rms": 67.64142109269707,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7661814308188178,
+            "peak_speed_retention": 0.39497820739784223,
+            "jerk_all": {
+              "pred_rms": 22396.310850018253,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8457104364777804,
+              "matched_err_rms": 34728.78814030506
+            },
+            "jerk_intra": {
+              "pred_rms": 13490.683384676773,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5277355075071144,
+              "matched_err_rms": 28756.370890208076
+            },
+            "jerk_seam": {
+              "pred_rms": 37935.16746730044,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.3076463814161141,
+              "matched_err_rms": 48148.634233207704
+            },
+            "amp_pred_deg": 21.795109133497196,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 7.673130306709538
+          },
+          "finger": {
+            "speed_pred_rms": 31.117363926613578,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.572975364343751,
+            "peak_speed_retention": 0.1068111479310742,
+            "jerk_all": {
+              "pred_rms": 11842.041658194097,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5784898042294105,
+              "matched_err_rms": 23620.156801364585
+            },
+            "jerk_intra": {
+              "pred_rms": 7822.0109093992505,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3753178377083968,
+              "matched_err_rms": 22352.356542976886
+            },
+            "jerk_seam": {
+              "pred_rms": 19290.26262494869,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.9972643356012262,
+              "matched_err_rms": 26997.74254620808
+            },
+            "amp_pred_deg": 10.812565859956472,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.8494860935360435
+          },
+          "face": {
+            "all_rmse": 0.10163120775503053,
+            "mouth_jaw_mse": 0.00435595574017648,
+            "mouth_jaw_rmse": 0.06599966469745494,
+            "upper_face_rmse": 0.1305697796984895,
+            "upper_face_jerk_pred": 230.8283757796902,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0378023370923541,
+            "mouth_jaw_jerk_pred": 341.85913858163156,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9126420350104933
+          }
+        },
+        "first30": {
+          "pck_all": 0.7814716312056738,
+          "pose_rms_deg": {
+            "all": 26.607471366079462,
+            "arm": 44.324112217491255,
+            "finger": 21.883653439316387,
+            "torso": 10.276093189549398
+          },
+          "arm": {
+            "speed_pred_rms": 56.71499810982863,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.5935917226524224,
+            "peak_speed_retention": 0.30249075871406,
+            "jerk_all": {
+              "pred_rms": 12681.543250184588,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4468082274420973,
+              "matched_err_rms": 30931.740689475428
+            },
+            "jerk_intra": {
+              "pred_rms": 12681.543250184588,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4468082274420973,
+              "matched_err_rms": 30931.740689475428
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.501883239575665,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.85154176539379
+          },
+          "finger": {
+            "speed_pred_rms": 31.508902555504235,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6515798193461328,
+            "peak_speed_retention": 0.24934981956451305,
+            "jerk_all": {
+              "pred_rms": 7748.014686736191,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.418651071636767,
+              "matched_err_rms": 20063.682286129937
+            },
+            "jerk_intra": {
+              "pred_rms": 7748.014686736191,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.418651071636767,
+              "matched_err_rms": 20063.682286129937
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.859699499820893,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.19052039695844947
+          },
+          "face": {
+            "all_rmse": 0.1253810558553421,
+            "mouth_jaw_mse": 0.0060043655516351995,
+            "mouth_jaw_rmse": 0.07748784131484887,
+            "upper_face_rmse": 0.16325121204798532,
+            "upper_face_jerk_pred": 279.1711940690211,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1015334855353835,
+            "mouth_jaw_jerk_pred": 305.6999800151384,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8502660852478965
+          }
+        },
+        "later150": {
+          "pck_all": 0.8195390070921986,
+          "pose_rms_deg": {
+            "all": 23.30328770969962,
+            "arm": 36.21293298183894,
+            "finger": 20.23531862434939,
+            "torso": 9.851680309970972
+          },
+          "arm": {
+            "speed_pred_rms": 69.55614669144845,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.8012471259113071,
+            "peak_speed_retention": 0.39497820739784223,
+            "jerk_all": {
+              "pred_rms": 23726.22843559058,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.908162893318055,
+              "matched_err_rms": 35368.992515260834
+            },
+            "jerk_intra": {
+              "pred_rms": 13691.020860726214,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5523548970261679,
+              "matched_err_rms": 28169.850600232934
+            },
+            "jerk_seam": {
+              "pred_rms": 37935.16746730044,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.3076463814161141,
+              "matched_err_rms": 48148.634233207704
+            },
+            "amp_pred_deg": 22.044652306067896,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 8.179399886679267
+          },
+          "finger": {
+            "speed_pred_rms": 31.041096757726336,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5604589282651582,
+            "peak_speed_retention": 0.1068111479310742,
+            "jerk_all": {
+              "pred_rms": 12436.653491319075,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.597790251017311,
+              "matched_err_rms": 24204.889799390967
+            },
+            "jerk_intra": {
+              "pred_rms": 7840.9256397162,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.36639695915947945,
+              "matched_err_rms": 22903.937884229825
+            },
+            "jerk_seam": {
+              "pred_rms": 19290.26262494869,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.9972643356012262,
+              "matched_err_rms": 26997.74254620808
+            },
+            "amp_pred_deg": 9.804680653957067,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.396987729437665
+          },
+          "face": {
+            "all_rmse": 0.09618004488570034,
+            "mouth_jaw_mse": 0.004026273777884735,
+            "mouth_jaw_rmse": 0.06345292568420101,
+            "upper_face_rmse": 0.12299580967491232,
+            "upper_face_jerk_pred": 221.00649784379618,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.021450597268511,
+            "mouth_jaw_jerk_pred": 347.9689718133912,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9224400988021867
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "eval_seconds_8seqs": 29.429797887802124,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8128693853427896,
+          "pose_rms_deg": {
+            "all": 23.891008067686677,
+            "arm": 37.60932915342358,
+            "finger": 20.556404045052687,
+            "torso": 9.97684834326836
+          },
+          "arm": {
+            "speed_pred_rms": 66.1433532047192,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7492126596231085,
+            "peak_speed_retention": 0.29615287606724816,
+            "jerk_all": {
+              "pred_rms": 15307.466797638144,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5780275382625856,
+              "matched_err_rms": 30398.875073974858
+            },
+            "jerk_intra": {
+              "pred_rms": 14905.396792788599,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5830769959342331,
+              "matched_err_rms": 29388.7895134137
+            },
+            "jerk_seam": {
+              "pred_rms": 16430.20853928532,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5663584525052713,
+              "matched_err_rms": 33184.899157317835
+            },
+            "amp_pred_deg": 22.831390701173635,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.636848739033098
+          },
+          "finger": {
+            "speed_pred_rms": 29.733208008629486,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5474883968973473,
+            "peak_speed_retention": 0.1187425795541268,
+            "jerk_all": {
+              "pred_rms": 8260.469282288524,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.4035281580560561,
+              "matched_err_rms": 22186.771826187636
+            },
+            "jerk_intra": {
+              "pred_rms": 8133.88730046698,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3902823748438773,
+              "matched_err_rms": 22488.464090837315
+            },
+            "jerk_seam": {
+              "pred_rms": 8621.0611022062,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4456899804541728,
+              "matched_err_rms": 21277.144301991902
+            },
+            "amp_pred_deg": 11.059850555506982,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.602201397985533
+          },
+          "face": {
+            "all_rmse": 0.10142837807293378,
+            "mouth_jaw_mse": 0.004377598139147029,
+            "mouth_jaw_rmse": 0.06616341994748329,
+            "upper_face_rmse": 0.13014068670206422,
+            "upper_face_jerk_pred": 219.3522618944762,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 0.9862058305078243,
+            "mouth_jaw_jerk_pred": 331.7458144724252,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.8856430648087861
+          }
+        },
+        "first30": {
+          "pck_all": 0.7814716312056738,
+          "pose_rms_deg": {
+            "all": 26.607471366079462,
+            "arm": 44.324112217491255,
+            "finger": 21.883653439316387,
+            "torso": 10.276093189549398
+          },
+          "arm": {
+            "speed_pred_rms": 56.71499810982863,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.5935917226524224,
+            "peak_speed_retention": 0.30249075871406,
+            "jerk_all": {
+              "pred_rms": 12681.543250184588,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4468082274420973,
+              "matched_err_rms": 30931.740689475428
+            },
+            "jerk_intra": {
+              "pred_rms": 12681.543250184588,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4468082274420973,
+              "matched_err_rms": 30931.740689475428
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.501883239575665,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.85154176539379
+          },
+          "finger": {
+            "speed_pred_rms": 31.508902555504235,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6515798193461328,
+            "peak_speed_retention": 0.24934981956451305,
+            "jerk_all": {
+              "pred_rms": 7748.014686736191,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.418651071636767,
+              "matched_err_rms": 20063.682286129937
+            },
+            "jerk_intra": {
+              "pred_rms": 7748.014686736191,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.418651071636767,
+              "matched_err_rms": 20063.682286129937
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.859699499820893,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.19052039695844947
+          },
+          "face": {
+            "all_rmse": 0.1253810558553421,
+            "mouth_jaw_mse": 0.0060043655516351995,
+            "mouth_jaw_rmse": 0.07748784131484887,
+            "upper_face_rmse": 0.16325121204798532,
+            "upper_face_jerk_pred": 279.1711940690211,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.1015334855353835,
+            "mouth_jaw_jerk_pred": 305.6999800151384,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8502660852478965
+          }
+        },
+        "later150": {
+          "pck_all": 0.8191489361702128,
+          "pose_rms_deg": {
+            "all": 23.30975789854919,
+            "arm": 36.116873929936354,
+            "finger": 20.280533502492716,
+            "torso": 9.91591575142867
+          },
+          "arm": {
+            "speed_pred_rms": 67.81512558365627,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7811915560569622,
+            "peak_speed_retention": 0.29615287606724816,
+            "jerk_all": {
+              "pred_rms": 15733.658184306749,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6022332870109048,
+              "matched_err_rms": 30301.96412818684
+            },
+            "jerk_intra": {
+              "pred_rms": 15425.511062026044,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6223317209809192,
+              "matched_err_rms": 28978.755035900645
+            },
+            "jerk_seam": {
+              "pred_rms": 16430.20853928532,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5663584525052713,
+              "matched_err_rms": 33184.899157317835
+            },
+            "amp_pred_deg": 23.269323976981514,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.954728215765648
+          },
+          "finger": {
+            "speed_pred_rms": 29.37752855516124,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5304225652080585,
+            "peak_speed_retention": 0.1187425795541268,
+            "jerk_all": {
+              "pred_rms": 8349.371507821877,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.40132764758473966,
+              "matched_err_rms": 22547.70750123507
+            },
+            "jerk_intra": {
+              "pred_rms": 8230.188004903126,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3845867180569862,
+              "matched_err_rms": 23070.82426748791
+            },
+            "jerk_seam": {
+              "pred_rms": 8621.0611022062,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4456899804541728,
+              "matched_err_rms": 21277.144301991902
+            },
+            "amp_pred_deg": 10.130262549765542,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.071405833629191
+          },
+          "face": {
+            "all_rmse": 0.09592276695720946,
+            "mouth_jaw_mse": 0.004052244656649395,
+            "mouth_jaw_rmse": 0.06365724355208442,
+            "upper_face_rmse": 0.12244887241340584,
+            "upper_face_jerk_pred": 206.75495025337807,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.9555826162803591,
+            "mouth_jaw_jerk_pred": 336.2198548493854,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.8912940556459937
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend0": {
+      "eval_seconds_8seqs": 29.5580632686615,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8131648936170213,
+          "pose_rms_deg": {
+            "all": 23.87222544666793,
+            "arm": 37.60504207005643,
+            "finger": 20.52712356729458,
+            "torso": 10.038817371921285
+          },
+          "arm": {
+            "speed_pred_rms": 68.69763416659383,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7781452664558419,
+            "peak_speed_retention": 0.39319891221226644,
+            "jerk_all": {
+              "pred_rms": 22819.01968392808,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8616724078409616,
+              "matched_err_rms": 34954.090340033494
+            },
+            "jerk_intra": {
+              "pred_rms": 13970.621872252577,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5465099886872672,
+              "matched_err_rms": 28903.359430748995
+            },
+            "jerk_seam": {
+              "pred_rms": 38413.45925488964,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.324133366107593,
+              "matched_err_rms": 48530.21962832314
+            },
+            "amp_pred_deg": 22.007552980206125,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 7.460686460000609
+          },
+          "finger": {
+            "speed_pred_rms": 31.255664177346546,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5755219372713112,
+            "peak_speed_retention": 0.10888275011383602,
+            "jerk_all": {
+              "pred_rms": 11903.135984557412,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5814742933840308,
+              "matched_err_rms": 23679.58642596354
+            },
+            "jerk_intra": {
+              "pred_rms": 7968.580863190235,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.38235059677342814,
+              "matched_err_rms": 22417.584299327653
+            },
+            "jerk_seam": {
+              "pred_rms": 19262.173236552164,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.995812175731693,
+              "matched_err_rms": 27043.82888202976
+            },
+            "amp_pred_deg": 10.8402588117029,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.821793141789614
+          },
+          "face": {
+            "all_rmse": 0.10158152316603086,
+            "mouth_jaw_mse": 0.0042824207581460836,
+            "mouth_jaw_rmse": 0.06544020750384341,
+            "upper_face_rmse": 0.13080420129200263,
+            "upper_face_jerk_pred": 234.25616567901517,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0532136501796856,
+            "mouth_jaw_jerk_pred": 377.0747963781363,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 1.0066552877466368
+          }
+        },
+        "first30": {
+          "pck_all": 0.7804078014184397,
+          "pose_rms_deg": {
+            "all": 26.659388578380735,
+            "arm": 44.426056400019704,
+            "finger": 21.923960185653613,
+            "torso": 10.17880124699067
+          },
+          "arm": {
+            "speed_pred_rms": 58.237168587278944,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6095230957634762,
+            "peak_speed_retention": 0.31444584297902956,
+            "jerk_all": {
+              "pred_rms": 13119.836306798317,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.462250586456479,
+              "matched_err_rms": 31086.71555008897
+            },
+            "jerk_intra": {
+              "pred_rms": 13119.836306798317,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.462250586456479,
+              "matched_err_rms": 31086.71555008897
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.900840034440474,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.4525849705289815
+          },
+          "finger": {
+            "speed_pred_rms": 31.89848017582762,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6596359842672834,
+            "peak_speed_retention": 0.2646024168607469,
+            "jerk_all": {
+              "pred_rms": 7999.617060179698,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.43224598691858734,
+              "matched_err_rms": 20117.941211972902
+            },
+            "jerk_intra": {
+              "pred_rms": 7999.617060179698,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.43224598691858734,
+              "matched_err_rms": 20117.941211972902
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.84333108987252,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.17415198701007562
+          },
+          "face": {
+            "all_rmse": 0.12430807751241424,
+            "mouth_jaw_mse": 0.005828595817282788,
+            "mouth_jaw_rmse": 0.0763452409602772,
+            "upper_face_rmse": 0.16210918617424394,
+            "upper_face_jerk_pred": 276.20527909035945,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0898307929451192,
+            "mouth_jaw_jerk_pred": 335.2844260222374,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9325515047282582
+          }
+        },
+        "later150": {
+          "pck_all": 0.8197163120567376,
+          "pose_rms_deg": {
+            "all": 23.27477556190883,
+            "arm": 36.086453545025876,
+            "finger": 20.236189272981996,
+            "torso": 10.01058570249506
+          },
+          "arm": {
+            "speed_pred_rms": 70.54128143287305,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.8125953160820959,
+            "peak_speed_retention": 0.39319891221226644,
+            "jerk_all": {
+              "pred_rms": 24154.743202253125,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.9245650455344606,
+              "matched_err_rms": 35605.63508918914
+            },
+            "jerk_intra": {
+              "pred_rms": 14181.147625767793,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5721287270121337,
+              "matched_err_rms": 28314.725723363536
+            },
+            "jerk_seam": {
+              "pred_rms": 38413.45925488964,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.324133366107593,
+              "matched_err_rms": 48530.21962832314
+            },
+            "amp_pred_deg": 22.222282578143083,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 8.001769614604079
+          },
+          "finger": {
+            "speed_pred_rms": 31.129855245257417,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5620614968594436,
+            "peak_speed_retention": 0.10888275011383602,
+            "jerk_all": {
+              "pred_rms": 12476.737772157758,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.5997169744981196,
+              "matched_err_rms": 24265.22695443022
+            },
+            "jerk_intra": {
+              "pred_rms": 7960.58056898438,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3719882890925472,
+              "matched_err_rms": 22971.74149035707
+            },
+            "jerk_seam": {
+              "pred_rms": 19262.173236552164,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.995812175731693,
+              "matched_err_rms": 27043.82888202976
+            },
+            "amp_pred_deg": 9.846245871240857,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.355422512153876
+          },
+          "face": {
+            "all_rmse": 0.09639537017673909,
+            "mouth_jaw_mse": 0.0039731857463187435,
+            "mouth_jaw_rmse": 0.06303321145490481,
+            "upper_face_rmse": 0.12359534474385092,
+            "upper_face_jerk_pred": 225.87947726975855,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0439725945567737,
+            "mouth_jaw_jerk_pred": 384.11451169555187,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 1.0182592610866887
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend4": {
+      "eval_seconds_8seqs": 29.02326464653015,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8128841607565012,
+          "pose_rms_deg": {
+            "all": 23.893168583622675,
+            "arm": 37.587999236427144,
+            "finger": 20.565003294913307,
+            "torso": 10.059262098196365
+          },
+          "arm": {
+            "speed_pred_rms": 67.07466959819558,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.759761777535946,
+            "peak_speed_retention": 0.30171252049732455,
+            "jerk_all": {
+              "pred_rms": 15689.797941967097,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5924648016634562,
+              "matched_err_rms": 30574.045772111273
+            },
+            "jerk_intra": {
+              "pred_rms": 15290.822049559285,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5981542598272521,
+              "matched_err_rms": 29543.071904997632
+            },
+            "jerk_seam": {
+              "pred_rms": 16805.573072186206,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5792974773186689,
+              "matched_err_rms": 33415.233974884664
+            },
+            "amp_pred_deg": 23.023433364939578,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.444806075267156
+          },
+          "finger": {
+            "speed_pred_rms": 29.85561732244697,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5497423642111935,
+            "peak_speed_retention": 0.11919191728849225,
+            "jerk_all": {
+              "pred_rms": 8339.086841671447,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.40736866612460787,
+              "matched_err_rms": 22231.59592879392
+            },
+            "jerk_intra": {
+              "pred_rms": 8244.734117238217,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.39560105671089535,
+              "matched_err_rms": 22547.32611451235
+            },
+            "jerk_seam": {
+              "pred_rms": 8609.89199548772,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.445112562095106,
+              "matched_err_rms": 21278.445022612763
+            },
+            "amp_pred_deg": 11.057114607961559,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.604937345530956
+          },
+          "face": {
+            "all_rmse": 0.10135030752208514,
+            "mouth_jaw_mse": 0.004284982974660381,
+            "mouth_jaw_rmse": 0.06545978135206672,
+            "upper_face_rmse": 0.13041146202501597,
+            "upper_face_jerk_pred": 223.3633080364455,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0042394585063767,
+            "mouth_jaw_jerk_pred": 367.0545300418089,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9799047486255383
+          }
+        },
+        "first30": {
+          "pck_all": 0.7804078014184397,
+          "pose_rms_deg": {
+            "all": 26.659388578380735,
+            "arm": 44.426056400019704,
+            "finger": 21.923960185653613,
+            "torso": 10.17880124699067
+          },
+          "arm": {
+            "speed_pred_rms": 58.237168587278944,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6095230957634762,
+            "peak_speed_retention": 0.31444584297902956,
+            "jerk_all": {
+              "pred_rms": 13119.836306798317,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.462250586456479,
+              "matched_err_rms": 31086.71555008897
+            },
+            "jerk_intra": {
+              "pred_rms": 13119.836306798317,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.462250586456479,
+              "matched_err_rms": 31086.71555008897
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 20.900840034440474,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 4.4525849705289815
+          },
+          "finger": {
+            "speed_pred_rms": 31.89848017582762,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6596359842672834,
+            "peak_speed_retention": 0.2646024168607469,
+            "jerk_all": {
+              "pred_rms": 7999.617060179698,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.43224598691858734,
+              "matched_err_rms": 20117.941211972902
+            },
+            "jerk_intra": {
+              "pred_rms": 7999.617060179698,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.43224598691858734,
+              "matched_err_rms": 20117.941211972902
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.84333108987252,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.17415198701007562
+          },
+          "face": {
+            "all_rmse": 0.12430807751241424,
+            "mouth_jaw_mse": 0.005828595817282788,
+            "mouth_jaw_rmse": 0.0763452409602772,
+            "upper_face_rmse": 0.16210918617424394,
+            "upper_face_jerk_pred": 276.20527909035945,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0898307929451192,
+            "mouth_jaw_jerk_pred": 335.2844260222374,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9325515047282582
+          }
+        },
+        "later150": {
+          "pck_all": 0.8193794326241135,
+          "pose_rms_deg": {
+            "all": 23.300549480299317,
+            "arm": 36.06514004500233,
+            "finger": 20.282288494628244,
+            "torso": 10.035183395788248
+          },
+          "arm": {
+            "speed_pred_rms": 68.6521452278922,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7908335448124694,
+            "peak_speed_retention": 0.30171252049732455,
+            "jerk_all": {
+              "pred_rms": 16108.907390428994,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6165966067299413,
+              "matched_err_rms": 30480.84948435816
+            },
+            "jerk_intra": {
+              "pred_rms": 15800.936293598048,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6374779958449676,
+              "matched_err_rms": 29132.917729635843
+            },
+            "jerk_seam": {
+              "pred_rms": 16805.573072186206,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5792974773186689,
+              "matched_err_rms": 33415.233974884664
+            },
+            "amp_pred_deg": 23.424883305210336,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.799168887536826
+          },
+          "finger": {
+            "speed_pred_rms": 29.444318461890575,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5316284826354166,
+            "peak_speed_retention": 0.11919191728849225,
+            "jerk_all": {
+              "pred_rms": 8398.7343496954,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.4037003618888809,
+              "matched_err_rms": 22591.061757895855
+            },
+            "jerk_intra": {
+              "pred_rms": 8306.595195949883,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.38815713355941694,
+              "matched_err_rms": 23130.82064429432
+            },
+            "jerk_seam": {
+              "pred_rms": 8609.89199548772,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.445112562095106,
+              "matched_err_rms": 21278.445022612763
+            },
+            "amp_pred_deg": 10.131477906781472,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.070190476613261
+          },
+          "face": {
+            "all_rmse": 0.09610287287495102,
+            "mouth_jaw_mse": 0.003976260406135898,
+            "mouth_jaw_rmse": 0.06305759594320019,
+            "upper_face_rmse": 0.12309631052386372,
+            "upper_face_jerk_pred": 212.4605690223768,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 0.9819529165033839,
+            "mouth_jaw_jerk_pred": 372.4854852589837,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9874315690680053
+          }
+        }
+      }
+    }
+  },
+  "ab4_no_prefix_drift": {
+    "cfg_1.00_blend0": {
+      "eval_seconds_8seqs": 29.03620934486389,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8151447990543735,
+          "pose_rms_deg": {
+            "all": 23.683963152536183,
+            "arm": 37.61877285224131,
+            "finger": 20.25042621943343,
+            "torso": 9.651721728280497
+          },
+          "arm": {
+            "speed_pred_rms": 67.33542103144892,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7627153362133178,
+            "peak_speed_retention": 0.39020809625778397,
+            "jerk_all": {
+              "pred_rms": 21005.570168356953,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.7931944700406462,
+              "matched_err_rms": 33629.294697124555
+            },
+            "jerk_intra": {
+              "pred_rms": 13542.612572398346,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5297669002435123,
+              "matched_err_rms": 28546.28358952636
+            },
+            "jerk_seam": {
+              "pred_rms": 34605.491929442534,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.1928706084576117,
+              "matched_err_rms": 45364.93855368615
+            },
+            "amp_pred_deg": 22.88783697943424,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.580402460772493
+          },
+          "finger": {
+            "speed_pred_rms": 29.944516897501934,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5513793044908152,
+            "peak_speed_retention": 0.11700326102837577,
+            "jerk_all": {
+              "pred_rms": 11732.304403840659,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5731290831122317,
+              "matched_err_rms": 23512.04474748277
+            },
+            "jerk_intra": {
+              "pred_rms": 6840.524401466309,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3282238872953759,
+              "matched_err_rms": 21888.686501663524
+            },
+            "jerk_seam": {
+              "pred_rms": 20103.54690265359,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0393093518163674,
+              "matched_err_rms": 27730.98914746653
+            },
+            "amp_pred_deg": 10.225035829708135,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 7.43701612378438
+          },
+          "face": {
+            "all_rmse": 0.10454917890805769,
+            "mouth_jaw_mse": 0.00434601048891512,
+            "mouth_jaw_rmse": 0.06592427844819479,
+            "upper_face_rmse": 0.13541830072764255,
+            "upper_face_jerk_pred": 238.11730822177051,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0705733129212487,
+            "mouth_jaw_jerk_pred": 351.9738787783295,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9396447856610001
+          }
+        },
+        "first30": {
+          "pck_all": 0.7784574468085106,
+          "pose_rms_deg": {
+            "all": 26.54069523164475,
+            "arm": 43.99712945652758,
+            "finger": 21.948296612618865,
+            "torso": 9.644037613328942
+          },
+          "arm": {
+            "speed_pred_rms": 60.26336176179459,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6307296819747327,
+            "peak_speed_retention": 0.32613913557162266,
+            "jerk_all": {
+              "pred_rms": 13483.439766371199,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4750614103490055,
+              "matched_err_rms": 30849.027852167346
+            },
+            "jerk_intra": {
+              "pred_rms": 13483.439766371199,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4750614103490055,
+              "matched_err_rms": 30849.027852167346
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.419976870233047,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.933448134736409
+          },
+          "finger": {
+            "speed_pred_rms": 32.78276508517323,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6779223146295345,
+            "peak_speed_retention": 0.3110857161350121,
+            "jerk_all": {
+              "pred_rms": 7877.353793070837,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42563969487263115,
+              "matched_err_rms": 19998.423325511547
+            },
+            "jerk_intra": {
+              "pred_rms": 7877.353793070837,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42563969487263115,
+              "matched_err_rms": 19998.423325511547
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.99206197839167,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.3228828755292259
+          },
+          "face": {
+            "all_rmse": 0.12733200837148648,
+            "mouth_jaw_mse": 0.006077838876266412,
+            "mouth_jaw_rmse": 0.07796049561326822,
+            "upper_face_rmse": 0.1661806006142788,
+            "upper_face_jerk_pred": 263.49856643539016,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0396935661183988,
+            "mouth_jaw_jerk_pred": 310.59182584330426,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8638721397911283
+          }
+        },
+        "later150": {
+          "pck_all": 0.8224822695035461,
+          "pose_rms_deg": {
+            "all": 23.070206588954075,
+            "arm": 36.208521165705505,
+            "finger": 19.893470527873234,
+            "torso": 9.653257817272548
+          },
+          "arm": {
+            "speed_pred_rms": 68.61865816754757,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7904477929827226,
+            "peak_speed_retention": 0.39020809625778397,
+            "jerk_all": {
+              "pred_rms": 22089.172178408153,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.845501701671722,
+              "matched_err_rms": 34105.68151288661
+            },
+            "jerk_intra": {
+              "pred_rms": 13557.78669377581,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.546979655448868,
+              "matched_err_rms": 27923.472370660777
+            },
+            "jerk_seam": {
+              "pred_rms": 34605.491929442534,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.1928706084576117,
+              "matched_err_rms": 45364.93855368615
+            },
+            "amp_pred_deg": 22.980265998117428,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 7.243786194629735
+          },
+          "finger": {
+            "speed_pred_rms": 29.364159741196463,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5301811861354905,
+            "peak_speed_retention": 0.11700326102837577,
+            "jerk_all": {
+              "pred_rms": 12298.533819775012,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.5911512791121769,
+              "matched_err_rms": 24090.133343214613
+            },
+            "jerk_intra": {
+              "pred_rms": 6547.426396901735,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3059533060732013,
+              "matched_err_rms": 22348.927643330913
+            },
+            "jerk_seam": {
+              "pred_rms": 20103.54690265359,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0393093518163674,
+              "matched_err_rms": 27730.98914746653
+            },
+            "amp_pred_deg": 8.972694399665619,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 9.228973983729114
+          },
+          "face": {
+            "all_rmse": 0.0993677457791793,
+            "mouth_jaw_mse": 0.003999644811444863,
+            "mouth_jaw_rmse": 0.06324274512894631,
+            "upper_face_rmse": 0.12838434874333474,
+            "upper_face_jerk_pred": 233.2555613652359,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0780634723288527,
+            "mouth_jaw_jerk_pred": 358.9163002335606,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.951460659620858
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "eval_seconds_8seqs": 28.740758657455444,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8121897163120567,
+          "pose_rms_deg": {
+            "all": 23.784641864830967,
+            "arm": 37.63151519107687,
+            "finger": 20.399259206999183,
+            "torso": 9.636950388866344
+          },
+          "arm": {
+            "speed_pred_rms": 66.01738568181365,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7477858123544177,
+            "peak_speed_retention": 0.3172868950721945,
+            "jerk_all": {
+              "pred_rms": 15166.64637792443,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5727099973774549,
+              "matched_err_rms": 30155.181485906316
+            },
+            "jerk_intra": {
+              "pred_rms": 14796.866346832927,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5788314459985312,
+              "matched_err_rms": 29133.949456442082
+            },
+            "jerk_seam": {
+              "pred_rms": 16202.72285068544,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5585168939362205,
+              "matched_err_rms": 32968.80826426286
+            },
+            "amp_pred_deg": 23.33528463499028,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.132954805216453
+          },
+          "finger": {
+            "speed_pred_rms": 28.84859225256372,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5311996445360812,
+            "peak_speed_retention": 0.1276906815794287,
+            "jerk_all": {
+              "pred_rms": 7892.166507180978,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.3855363787312733,
+              "matched_err_rms": 21914.549575258454
+            },
+            "jerk_intra": {
+              "pred_rms": 7495.882231891425,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.35966944351990837,
+              "matched_err_rms": 22115.623224633608
+            },
+            "jerk_seam": {
+              "pred_rms": 8953.986893498404,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4629015148180506,
+              "matched_err_rms": 21313.793210168253
+            },
+            "amp_pred_deg": 10.674055217324398,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.9879967361681175
+          },
+          "face": {
+            "all_rmse": 0.10430328578653056,
+            "mouth_jaw_mse": 0.004345953283072419,
+            "mouth_jaw_rmse": 0.06592384457138721,
+            "upper_face_rmse": 0.13501500041295486,
+            "upper_face_jerk_pred": 231.03754831515067,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0387427749627987,
+            "mouth_jaw_jerk_pred": 343.1703082761109,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9161423906925983
+          }
+        },
+        "first30": {
+          "pck_all": 0.7784574468085106,
+          "pose_rms_deg": {
+            "all": 26.54069523164475,
+            "arm": 43.99712945652758,
+            "finger": 21.948296612618865,
+            "torso": 9.644037613328942
+          },
+          "arm": {
+            "speed_pred_rms": 60.26336176179459,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6307296819747327,
+            "peak_speed_retention": 0.32613913557162266,
+            "jerk_all": {
+              "pred_rms": 13483.439766371199,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4750614103490055,
+              "matched_err_rms": 30849.027852167346
+            },
+            "jerk_intra": {
+              "pred_rms": 13483.439766371199,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4750614103490055,
+              "matched_err_rms": 30849.027852167346
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.419976870233047,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.933448134736409
+          },
+          "finger": {
+            "speed_pred_rms": 32.78276508517323,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6779223146295345,
+            "peak_speed_retention": 0.3110857161350121,
+            "jerk_all": {
+              "pred_rms": 7877.353793070837,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42563969487263115,
+              "matched_err_rms": 19998.423325511547
+            },
+            "jerk_intra": {
+              "pred_rms": 7877.353793070837,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.42563969487263115,
+              "matched_err_rms": 19998.423325511547
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 14.99206197839167,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.3228828755292259
+          },
+          "face": {
+            "all_rmse": 0.12733200837148648,
+            "mouth_jaw_mse": 0.006077838876266412,
+            "mouth_jaw_rmse": 0.07796049561326822,
+            "upper_face_rmse": 0.1661806006142788,
+            "upper_face_jerk_pred": 263.49856643539016,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.0396935661183988,
+            "mouth_jaw_jerk_pred": 310.59182584330426,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.8638721397911283
+          }
+        },
+        "later150": {
+          "pck_all": 0.818936170212766,
+          "pose_rms_deg": {
+            "all": 23.19416576835894,
+            "arm": 36.2244067254194,
+            "finger": 20.075113613479495,
+            "torso": 9.635532318429778
+          },
+          "arm": {
+            "speed_pred_rms": 67.07291219961671,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7726416813289576,
+            "peak_speed_retention": 0.3172868950721945,
+            "jerk_all": {
+              "pred_rms": 15450.161324353376,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.5913819488270562,
+              "matched_err_rms": 30028.58657400135
+            },
+            "jerk_intra": {
+              "pred_rms": 15116.169989957658,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6098515664514318,
+              "matched_err_rms": 28676.354523309572
+            },
+            "jerk_seam": {
+              "pred_rms": 16202.72285068544,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5585168939362205,
+              "matched_err_rms": 32968.80826426286
+            },
+            "amp_pred_deg": 23.514071068678412,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.709981124068751
+          },
+          "finger": {
+            "speed_pred_rms": 28.024347426791547,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5059903600294208,
+            "peak_speed_retention": 0.1276906815794287,
+            "jerk_all": {
+              "pred_rms": 7894.829844165377,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.3794792801437147,
+              "matched_err_rms": 22241.928460699575
+            },
+            "jerk_intra": {
+              "pred_rms": 7394.60941513111,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.34554114250905715,
+              "matched_err_rms": 22628.049829143267
+            },
+            "jerk_seam": {
+              "pred_rms": 8953.986893498404,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4629015148180506,
+              "matched_err_rms": 21313.793210168253
+            },
+            "amp_pred_deg": 9.579674382054998,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.621994001339734
+          },
+          "face": {
+            "all_rmse": 0.0990571675339889,
+            "mouth_jaw_mse": 0.003999576164433622,
+            "mouth_jaw_rmse": 0.06324220240024553,
+            "upper_face_rmse": 0.12787361729343452,
+            "upper_face_jerk_pred": 224.69709052569007,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.038507824707406,
+            "mouth_jaw_jerk_pred": 348.7113484798234,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9244080846313928
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend0": {
+      "eval_seconds_8seqs": 29.65717911720276,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8131648936170213,
+          "pose_rms_deg": {
+            "all": 23.92673925472245,
+            "arm": 38.45585087417241,
+            "finger": 20.271918168695716,
+            "torso": 9.694195821074912
+          },
+          "arm": {
+            "speed_pred_rms": 70.40255800040002,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7974571165222766,
+            "peak_speed_retention": 0.4059995933757803,
+            "jerk_all": {
+              "pred_rms": 21676.6452796965,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.8185350374725311,
+              "matched_err_rms": 34043.95440092867
+            },
+            "jerk_intra": {
+              "pred_rms": 14238.115014902158,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5569739233424374,
+              "matched_err_rms": 28874.952598480024
+            },
+            "jerk_seam": {
+              "pred_rms": 35405.16689271205,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.220435850470312,
+              "matched_err_rms": 45967.30141528976
+            },
+            "amp_pred_deg": 23.901578034862258,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 5.566661405344476
+          },
+          "finger": {
+            "speed_pred_rms": 30.649900721548466,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5643677939572889,
+            "peak_speed_retention": 0.11752198772762443,
+            "jerk_all": {
+              "pred_rms": 11942.440785574603,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5833943530580294,
+              "matched_err_rms": 23632.385676160746
+            },
+            "jerk_intra": {
+              "pred_rms": 7189.799184725742,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3449828841744875,
+              "matched_err_rms": 22027.303819508004
+            },
+            "jerk_seam": {
+              "pred_rms": 20232.301370442827,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0459656758525917,
+              "matched_err_rms": 27811.264523039965
+            },
+            "amp_pred_deg": 10.448104271061847,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 7.213947682430668
+          },
+          "face": {
+            "all_rmse": 0.1048186902349748,
+            "mouth_jaw_mse": 0.0042912750656034955,
+            "mouth_jaw_rmse": 0.06550782446092601,
+            "upper_face_rmse": 0.1360867404421504,
+            "upper_face_jerk_pred": 242.55801150012704,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0905386756070332,
+            "mouth_jaw_jerk_pred": 383.28213044554656,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 1.023226656933301
+          }
+        },
+        "first30": {
+          "pck_all": 0.7774822695035462,
+          "pose_rms_deg": {
+            "all": 26.560616232960772,
+            "arm": 43.96255404840954,
+            "finger": 21.998550230621166,
+            "torso": 9.549255137838804
+          },
+          "arm": {
+            "speed_pred_rms": 62.34668844768372,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6525342401610862,
+            "peak_speed_retention": 0.3487437019396089,
+            "jerk_all": {
+              "pred_rms": 14378.70916004025,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5066043955343935,
+              "matched_err_rms": 31147.64969630844
+            },
+            "jerk_intra": {
+              "pred_rms": 14378.70916004025,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5066043955343935,
+              "matched_err_rms": 31147.64969630844
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.780470055944576,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.5729549490248793
+          },
+          "finger": {
+            "speed_pred_rms": 33.49331071641544,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6926158506302388,
+            "peak_speed_retention": 0.33847943353923116,
+            "jerk_all": {
+              "pred_rms": 8363.631608020474,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4519149068556906,
+              "matched_err_rms": 20143.00323634249
+            },
+            "jerk_intra": {
+              "pred_rms": 8363.631608020474,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4519149068556906,
+              "matched_err_rms": 20143.00323634249
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.072674958438357,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.4034958555759136
+          },
+          "face": {
+            "all_rmse": 0.1269504339529279,
+            "mouth_jaw_mse": 0.005936243099081688,
+            "mouth_jaw_rmse": 0.07704701875531388,
+            "upper_face_rmse": 0.1660394635630672,
+            "upper_face_jerk_pred": 249.91704238125186,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.9861045718092695,
+            "mouth_jaw_jerk_pred": 333.0551644770079,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9263510938320517
+          }
+        },
+        "later150": {
+          "pck_all": 0.8203014184397163,
+          "pose_rms_deg": {
+            "all": 23.364360780925452,
+            "arm": 37.25696885223003,
+            "finger": 19.90863021496261,
+            "torso": 9.72292468361796
+          },
+          "arm": {
+            "speed_pred_rms": 71.85591758120601,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.8277391744695302,
+            "peak_speed_retention": 0.4059995933757803,
+            "jerk_all": {
+              "pred_rms": 22742.91739876144,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8705249434575214,
+              "matched_err_rms": 34539.5061659725
+            },
+            "jerk_intra": {
+              "pred_rms": 14201.737267805747,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5729594020745247,
+              "matched_err_rms": 28261.019250854613
+            },
+            "jerk_seam": {
+              "pred_rms": 35405.16689271205,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.220435850470312,
+              "matched_err_rms": 45967.30141528976
+            },
+            "amp_pred_deg": 24.119547173899726,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.104505018847437
+          },
+          "finger": {
+            "speed_pred_rms": 30.069174041361695,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.542910490198623,
+            "peak_speed_retention": 0.11752198772762443,
+            "jerk_all": {
+              "pred_rms": 12478.091697073136,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.5997820533487594,
+              "matched_err_rms": 24207.11643201144
+            },
+            "jerk_intra": {
+              "pred_rms": 6855.546948820635,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3203514063058815,
+              "matched_err_rms": 22486.330947673454
+            },
+            "jerk_seam": {
+              "pred_rms": 20232.301370442827,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0459656758525917,
+              "matched_err_rms": 27811.264523039965
+            },
+            "amp_pred_deg": 9.249775854053437,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.951892529341295
+          },
+          "face": {
+            "all_rmse": 0.0998051444111143,
+            "mouth_jaw_mse": 0.003962281458907857,
+            "mouth_jaw_rmse": 0.06294665566102664,
+            "upper_face_rmse": 0.1292660064245076,
+            "upper_face_jerk_pred": 241.20954354989846,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.1148252867209754,
+            "mouth_jaw_jerk_pred": 391.63949280813034,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 1.0382074314215253
+          }
+        }
+      }
+    },
+    "cfg_1.25_blend4": {
+      "eval_seconds_8seqs": 28.826528787612915,
+      "metrics": {
+        "full": {
+          "pck_all": 0.8120419621749408,
+          "pose_rms_deg": {
+            "all": 23.82957267689414,
+            "arm": 37.779100713249555,
+            "finger": 20.40828409296136,
+            "torso": 9.606722375144837
+          },
+          "arm": {
+            "speed_pred_rms": 68.48285453423541,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7757124351614552,
+            "peak_speed_retention": 0.3120683965404,
+            "jerk_all": {
+              "pred_rms": 15765.351068774542,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5953177745605319,
+              "matched_err_rms": 30493.244603239553
+            },
+            "jerk_intra": {
+              "pred_rms": 15445.269336543768,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.6041960084218735,
+              "matched_err_rms": 29477.99773082521
+            },
+            "jerk_seam": {
+              "pred_rms": 16668.83757261284,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5745841283824249,
+              "matched_err_rms": 33293.17909115049
+            },
+            "amp_pred_deg": 23.878556483402622,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 5.589682956804111
+          },
+          "finger": {
+            "speed_pred_rms": 29.50558506860315,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5432970927334673,
+            "peak_speed_retention": 0.12486116033250874,
+            "jerk_all": {
+              "pred_rms": 8158.632292550262,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.39855336891433435,
+              "matched_err_rms": 22040.20578084354
+            },
+            "jerk_intra": {
+              "pred_rms": 7812.7754806768435,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3748747008758671,
+              "matched_err_rms": 22251.19137843439
+            },
+            "jerk_seam": {
+              "pred_rms": 9097.608846699299,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.47032645529301326,
+              "matched_err_rms": 21409.32320186144
+            },
+            "amp_pred_deg": 10.836464634915123,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.8255873185773925
+          },
+          "face": {
+            "all_rmse": 0.10460356499568328,
+            "mouth_jaw_mse": 0.004279475226796421,
+            "mouth_jaw_rmse": 0.06541769811600237,
+            "upper_face_rmse": 0.13578343130033232,
+            "upper_face_jerk_pred": 236.17083729789496,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.0618219968533822,
+            "mouth_jaw_jerk_pred": 375.1499360500715,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 1.0015165968396025
+          }
+        },
+        "first30": {
+          "pck_all": 0.7774822695035462,
+          "pose_rms_deg": {
+            "all": 26.560616232960772,
+            "arm": 43.96255404840954,
+            "finger": 21.998550230621166,
+            "torso": 9.549255137838804
+          },
+          "arm": {
+            "speed_pred_rms": 62.34668844768372,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6525342401610862,
+            "peak_speed_retention": 0.3487437019396089,
+            "jerk_all": {
+              "pred_rms": 14378.70916004025,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5066043955343935,
+              "matched_err_rms": 31147.64969630844
+            },
+            "jerk_intra": {
+              "pred_rms": 14378.70916004025,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.5066043955343935,
+              "matched_err_rms": 31147.64969630844
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.780470055944576,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.5729549490248793
+          },
+          "finger": {
+            "speed_pred_rms": 33.49331071641544,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.6926158506302388,
+            "peak_speed_retention": 0.33847943353923116,
+            "jerk_all": {
+              "pred_rms": 8363.631608020474,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4519149068556906,
+              "matched_err_rms": 20143.00323634249
+            },
+            "jerk_intra": {
+              "pred_rms": 8363.631608020474,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4519149068556906,
+              "matched_err_rms": 20143.00323634249
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.072674958438357,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.4034958555759136
+          },
+          "face": {
+            "all_rmse": 0.1269504339529279,
+            "mouth_jaw_mse": 0.005936243099081688,
+            "mouth_jaw_rmse": 0.07704701875531388,
+            "upper_face_rmse": 0.1660394635630672,
+            "upper_face_jerk_pred": 249.91704238125186,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 0.9861045718092695,
+            "mouth_jaw_jerk_pred": 333.0551644770079,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9263510938320517
+          }
+        },
+        "later150": {
+          "pck_all": 0.8189539007092198,
+          "pose_rms_deg": {
+            "all": 23.244891348877758,
+            "arm": 36.416635060784486,
+            "finger": 20.0751196532671,
+            "torso": 9.618174619657413
+          },
+          "arm": {
+            "speed_pred_rms": 69.60680843671179,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.8018307203126183,
+            "peak_speed_retention": 0.3120683965404,
+            "jerk_all": {
+              "pred_rms": 16002.191019357131,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.6125118509677635,
+              "matched_err_rms": 30373.954396855017
+            },
+            "jerk_intra": {
+              "pred_rms": 15707.826693965071,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6337215525643244,
+              "matched_err_rms": 29033.14297005117
+            },
+            "jerk_seam": {
+              "pred_rms": 16668.83757261284,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5745841283824249,
+              "matched_err_rms": 33293.17909115049
+            },
+            "amp_pred_deg": 24.092168613126173,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.13188357962099
+          },
+          "finger": {
+            "speed_pred_rms": 28.67071507926036,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5176607763357572,
+            "peak_speed_retention": 0.12486116033250874,
+            "jerk_all": {
+              "pred_rms": 8121.18288076987,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.3903593483762806,
+              "matched_err_rms": 22364.616860764712
+            },
+            "jerk_intra": {
+              "pred_rms": 7664.730483067714,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3581635728756414,
+              "matched_err_rms": 22761.758384883582
+            },
+            "jerk_seam": {
+              "pred_rms": 9097.608846699299,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.47032645529301326,
+              "matched_err_rms": 21409.32320186144
+            },
+            "amp_pred_deg": 9.771266696798959,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.430401686595774
+          },
+          "face": {
+            "all_rmse": 0.09953393610020665,
+            "mouth_jaw_mse": 0.003948121652339367,
+            "mouth_jaw_rmse": 0.06283408034131929,
+            "upper_face_rmse": 0.12888268916642084,
+            "upper_face_jerk_pred": 233.6106353039607,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0797045575020194,
+            "mouth_jaw_jerk_pred": 382.23498828131187,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 1.0132767830372886
+          }
+        }
+      }
+    }
+  },
+  "ab5_no_ema_same_step": {
+    "cfg_1.00_blend0": {
+      "metrics": {
+        "full": {
+          "pck_all": 0.8224290780141844,
+          "pose_rms_deg": {
+            "all": 23.323388058463014,
+            "arm": 37.131430964642846,
+            "finger": 19.889011775014417,
+            "torso": 9.941738495347856
+          },
+          "arm": {
+            "speed_pred_rms": 66.52961285612282,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.7535878629763089,
+            "peak_speed_retention": 0.39448329463234616,
+            "jerk_all": {
+              "pred_rms": 21132.61696932921,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.7979919032528784,
+              "matched_err_rms": 33885.58536057549
+            },
+            "jerk_intra": {
+              "pred_rms": 13579.214446208502,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5311987112126181,
+              "matched_err_rms": 28699.335856929636
+            },
+            "jerk_seam": {
+              "pred_rms": 34866.67906891553,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2018738748356683,
+              "matched_err_rms": 45829.43607103245
+            },
+            "amp_pred_deg": 22.56200978894727,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.906229651259462
+          },
+          "finger": {
+            "speed_pred_rms": 30.514476929035364,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5618741863034078,
+            "peak_speed_retention": 0.12262470405853343,
+            "jerk_all": {
+              "pred_rms": 11668.573218162473,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.5700157820286494,
+              "matched_err_rms": 23516.257594502906
+            },
+            "jerk_intra": {
+              "pred_rms": 7267.512625345131,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.348711751448132,
+              "matched_err_rms": 22110.85984467744
+            },
+            "jerk_seam": {
+              "pred_rms": 19509.389032786676,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0085926910401306,
+              "matched_err_rms": 27223.37535854958
+            },
+            "amp_pred_deg": 10.573787232318285,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 7.08826472117423
+          },
+          "face": {
+            "all_rmse": 0.10302273443678238,
+            "mouth_jaw_mse": 0.004081806821958438,
+            "mouth_jaw_rmse": 0.06388901957268117,
+            "upper_face_rmse": 0.13402255565133167,
+            "upper_face_jerk_pred": 257.116370226421,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.155992927751479,
+            "mouth_jaw_jerk_pred": 354.07551101648403,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9452553945528113
+          }
+        },
+        "first30": {
+          "pck_all": 0.7817375886524822,
+          "pose_rms_deg": {
+            "all": 26.857807370338108,
+            "arm": 44.8550987685877,
+            "finger": 22.06580966397802,
+            "torso": 9.640675667817744
+          },
+          "arm": {
+            "speed_pred_rms": 62.36668652349716,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6527435444486195,
+            "peak_speed_retention": 0.3448868023590743,
+            "jerk_all": {
+              "pred_rms": 13977.382882477505,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4924644853384373,
+              "matched_err_rms": 31394.979225868858
+            },
+            "jerk_intra": {
+              "pred_rms": 13977.382882477505,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4924644853384373,
+              "matched_err_rms": 31394.979225868858
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.489635466210242,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.863789538759214
+          },
+          "finger": {
+            "speed_pred_rms": 34.737915474564005,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7183533177490392,
+            "peak_speed_retention": 0.34254671263236436,
+            "jerk_all": {
+              "pred_rms": 9057.810422794959,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4894237031684271,
+              "matched_err_rms": 20713.532988595893
+            },
+            "jerk_intra": {
+              "pred_rms": 9057.810422794959,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4894237031684271,
+              "matched_err_rms": 20713.532988595893
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.258825215521322,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.5896461126588779
+          },
+          "face": {
+            "all_rmse": 0.1265378059110815,
+            "mouth_jaw_mse": 0.00580458446158405,
+            "mouth_jaw_rmse": 0.07618782357820737,
+            "upper_face_rmse": 0.16581601904188212,
+            "upper_face_jerk_pred": 326.92571802860033,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.2899598287428167,
+            "mouth_jaw_jerk_pred": 327.2090870971646,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9100909641206612
+          }
+        },
+        "later150": {
+          "pck_all": 0.8305673758865249,
+          "pose_rms_deg": {
+            "all": 22.55012534959281,
+            "arm": 35.384966037435916,
+            "finger": 19.424401047100872,
+            "torso": 10.000863547986599
+          },
+          "arm": {
+            "speed_pred_rms": 67.30474951962579,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7753123149849633,
+            "peak_speed_retention": 0.39448329463234616,
+            "jerk_all": {
+              "pred_rms": 22176.72537061326,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.8488529532441358,
+              "matched_err_rms": 34314.70190258613
+            },
+            "jerk_intra": {
+              "pred_rms": 13474.926735829244,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.5436367269700678,
+              "matched_err_rms": 27964.201694480056
+            },
+            "jerk_seam": {
+              "pred_rms": 34866.67906891553,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 1.2018738748356683,
+              "matched_err_rms": 45829.43607103245
+            },
+            "amp_pred_deg": 22.576456811892758,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 7.647595380854405
+          },
+          "finger": {
+            "speed_pred_rms": 29.628578628209667,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5349553707329338,
+            "peak_speed_retention": 0.12262470405853343,
+            "jerk_all": {
+              "pred_rms": 12078.729311489562,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.58058597774116,
+              "matched_err_rms": 23985.993356116425
+            },
+            "jerk_intra": {
+              "pred_rms": 6730.614878560717,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3145134819653072,
+              "matched_err_rms": 22456.123170876894
+            },
+            "jerk_seam": {
+              "pred_rms": 19509.389032786676,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 1.0085926910401306,
+              "matched_err_rms": 27223.37535854958
+            },
+            "amp_pred_deg": 9.359466989612107,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 8.842201393782625
+          },
+          "face": {
+            "all_rmse": 0.09764249744880574,
+            "mouth_jaw_mse": 0.0037372512940333155,
+            "mouth_jaw_rmse": 0.061133062200689044,
+            "upper_face_rmse": 0.12671015773724537,
+            "upper_face_jerk_pred": 242.4251231407152,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.120443467684798,
+            "mouth_jaw_jerk_pred": 358.69782554353003,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9508814993192732
+          }
+        }
+      }
+    },
+    "cfg_1.00_blend4": {
+      "metrics": {
+        "full": {
+          "pck_all": 0.8203752955082743,
+          "pose_rms_deg": {
+            "all": 23.478826004562112,
+            "arm": 37.19164934861423,
+            "finger": 20.101975839072672,
+            "torso": 9.933577585770417
+          },
+          "arm": {
+            "speed_pred_rms": 65.1466585312982,
+            "speed_gt_rms": 88.28381682444157,
+            "speed_ratio": 0.737922995115252,
+            "peak_speed_retention": 0.3202629789561782,
+            "jerk_all": {
+              "pred_rms": 15009.769472121663,
+              "gt_rms": 26482.24484883329,
+              "ratio_to_gt": 0.5667861451248133,
+              "matched_err_rms": 30246.669455156225
+            },
+            "jerk_intra": {
+              "pred_rms": 14762.210104804959,
+              "gt_rms": 25563.342228767706,
+              "ratio_to_gt": 0.5774757452565145,
+              "matched_err_rms": 29213.688472266822
+            },
+            "jerk_seam": {
+              "pred_rms": 15713.45987981438,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5416517264377002,
+              "matched_err_rms": 33091.24519852596
+            },
+            "amp_pred_deg": 23.30506454557181,
+            "amp_gt_deg": 29.468239440206734,
+            "amp_abs_dev_deg": 6.163174894634924
+          },
+          "finger": {
+            "speed_pred_rms": 29.03288225611989,
+            "speed_gt_rms": 54.308380190574866,
+            "speed_ratio": 0.5345930435457639,
+            "peak_speed_retention": 0.13691015196252884,
+            "jerk_all": {
+              "pred_rms": 7923.813594505378,
+              "gt_rms": 20470.614298844102,
+              "ratio_to_gt": 0.38708235516668427,
+              "matched_err_rms": 22048.36224848259
+            },
+            "jerk_intra": {
+              "pred_rms": 7634.4389202631055,
+              "gt_rms": 20841.0315831473,
+              "ratio_to_gt": 0.3663177079217397,
+              "matched_err_rms": 22302.09893075197
+            },
+            "jerk_seam": {
+              "pred_rms": 8717.406171369978,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4506708095520516,
+              "matched_err_rms": 21286.62687702979
+            },
+            "amp_pred_deg": 11.340312988288593,
+            "amp_gt_deg": 17.662051953492515,
+            "amp_abs_dev_deg": 6.321738965203922
+          },
+          "face": {
+            "all_rmse": 0.1027520697786714,
+            "mouth_jaw_mse": 0.004115578588914053,
+            "mouth_jaw_rmse": 0.06415277537966735,
+            "upper_face_rmse": 0.1334379940479799,
+            "upper_face_jerk_pred": 250.95401333206766,
+            "upper_face_jerk_gt": 222.42036612329267,
+            "upper_face_jerk_ratio": 1.1282870256267725,
+            "mouth_jaw_jerk_pred": 346.9022936549919,
+            "mouth_jaw_jerk_gt": 374.58184640564025,
+            "mouth_jaw_jerk_ratio": 0.9261054612863601
+          }
+        },
+        "first30": {
+          "pck_all": 0.7817375886524822,
+          "pose_rms_deg": {
+            "all": 26.857807370338108,
+            "arm": 44.8550987685877,
+            "finger": 22.06580966397802,
+            "torso": 9.640675667817744
+          },
+          "arm": {
+            "speed_pred_rms": 62.36668652349716,
+            "speed_gt_rms": 95.54546659849247,
+            "speed_ratio": 0.6527435444486195,
+            "peak_speed_retention": 0.3448868023590743,
+            "jerk_all": {
+              "pred_rms": 13977.382882477505,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4924644853384373,
+              "matched_err_rms": 31394.979225868858
+            },
+            "jerk_intra": {
+              "pred_rms": 13977.382882477505,
+              "gt_rms": 28382.519549347406,
+              "ratio_to_gt": 0.4924644853384373,
+              "matched_err_rms": 31394.979225868858
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 22.489635466210242,
+            "amp_gt_deg": 25.353425004969456,
+            "amp_abs_dev_deg": 2.863789538759214
+          },
+          "finger": {
+            "speed_pred_rms": 34.737915474564005,
+            "speed_gt_rms": 48.357701727355135,
+            "speed_ratio": 0.7183533177490392,
+            "peak_speed_retention": 0.34254671263236436,
+            "jerk_all": {
+              "pred_rms": 9057.810422794959,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4894237031684271,
+              "matched_err_rms": 20713.532988595893
+            },
+            "jerk_intra": {
+              "pred_rms": 9057.810422794959,
+              "gt_rms": 18507.09388236937,
+              "ratio_to_gt": 0.4894237031684271,
+              "matched_err_rms": 20713.532988595893
+            },
+            "jerk_seam": {},
+            "amp_pred_deg": 15.258825215521322,
+            "amp_gt_deg": 14.669179102862444,
+            "amp_abs_dev_deg": 0.5896461126588779
+          },
+          "face": {
+            "all_rmse": 0.1265378059110815,
+            "mouth_jaw_mse": 0.00580458446158405,
+            "mouth_jaw_rmse": 0.07618782357820737,
+            "upper_face_rmse": 0.16581601904188212,
+            "upper_face_jerk_pred": 326.92571802860033,
+            "upper_face_jerk_gt": 253.4386813791087,
+            "upper_face_jerk_ratio": 1.2899598287428167,
+            "mouth_jaw_jerk_pred": 327.2090870971646,
+            "mouth_jaw_jerk_gt": 359.53448610855867,
+            "mouth_jaw_jerk_ratio": 0.9100909641206612
+          }
+        },
+        "later150": {
+          "pck_all": 0.8281028368794326,
+          "pose_rms_deg": {
+            "all": 22.742866163141457,
+            "arm": 35.46077495510188,
+            "finger": 19.685713803065727,
+            "torso": 9.991127609865359
+          },
+          "arm": {
+            "speed_pred_rms": 65.67054591090103,
+            "speed_gt_rms": 86.8098548401506,
+            "speed_ratio": 0.7564872217771248,
+            "peak_speed_retention": 0.3202629789561782,
+            "jerk_all": {
+              "pred_rms": 15188.14834440164,
+              "gt_rms": 26125.5206639248,
+              "ratio_to_gt": 0.5813529437280867,
+              "matched_err_rms": 30035.31164789362
+            },
+            "jerk_intra": {
+              "pred_rms": 14957.368165804219,
+              "gt_rms": 24786.637964898135,
+              "ratio_to_gt": 0.6034448151857569,
+              "matched_err_rms": 28625.932128289456
+            },
+            "jerk_seam": {
+              "pred_rms": 15713.45987981438,
+              "gt_rms": 29010.264553493882,
+              "ratio_to_gt": 0.5416517264377002,
+              "matched_err_rms": 33091.24519852596
+            },
+            "amp_pred_deg": 23.46475014755788,
+            "amp_gt_deg": 30.224052192747163,
+            "amp_abs_dev_deg": 6.759302045189283
+          },
+          "finger": {
+            "speed_pred_rms": 27.79515746210377,
+            "speed_gt_rms": 55.38514098403391,
+            "speed_ratio": 0.5018522471598725,
+            "peak_speed_retention": 0.13691015196252884,
+            "jerk_all": {
+              "pred_rms": 7701.983022637727,
+              "gt_rms": 20804.376568795753,
+              "ratio_to_gt": 0.37020974875977986,
+              "matched_err_rms": 22280.140193792126
+            },
+            "jerk_intra": {
+              "pred_rms": 7223.235461640241,
+              "gt_rms": 21400.083826305246,
+              "ratio_to_gt": 0.3375330452099141,
+              "matched_err_rms": 22692.6200059612
+            },
+            "jerk_seam": {
+              "pred_rms": 8717.406171369978,
+              "gt_rms": 19343.179071293132,
+              "ratio_to_gt": 0.4506708095520516,
+              "matched_err_rms": 21286.62687702979
+            },
+            "amp_pred_deg": 10.380601572897907,
+            "amp_gt_deg": 18.201668383394733,
+            "amp_abs_dev_deg": 7.821066810496825
+          },
+          "face": {
+            "all_rmse": 0.0972996513231319,
+            "mouth_jaw_mse": 0.0037777774143800537,
+            "mouth_jaw_rmse": 0.061463626759084546,
+            "upper_face_rmse": 0.12596764454604567,
+            "upper_face_jerk_pred": 234.6816254274791,
+            "upper_face_jerk_gt": 216.36533223906835,
+            "upper_face_jerk_ratio": 1.0846544730565826,
+            "mouth_jaw_jerk_pred": 350.32952485144386,
+            "mouth_jaw_jerk_gt": 377.22663213062646,
+            "mouth_jaw_jerk_ratio": 0.9286977509322072
+          }
+        }
+      }
+    }
+  }
+}

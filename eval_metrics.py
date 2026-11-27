@@ -10,7 +10,9 @@ import torch
 import numpy as np
 from tqdm import tqdm
 from options.train_options import TrainCompOptions
-from utils.motion_metrics import linear_pck_mse, normalized_axis_angle, rotation_pck_mse
+from utils.motion_metrics import (
+    linear_pck_mse, normalized_axis_angle, require_valid_rotation_6d, rotation_pck_mse,
+)
 
 class AverageMeter:
     def __init__(self):
@@ -30,7 +32,11 @@ def main():
     # when callers omit the otherwise unrelated --mode eval flag.
     parser.is_train = False
     parser.parser.set_defaults(mode='eval')
+    parser.parser.add_argument('--strict_6d_metrics', action='store_true',
+                               help='Reject invalid 6D gesture rotations before scoring')
     opt = parser.parse()
+    if opt.strict_6d_metrics and (not opt.rot_6d or opt.expression_only or opt.gesCondition_expression_only):
+        parser.parser.error('--strict_6d_metrics requires 6D gesture output')
     opt.save_root = os.path.join(opt.checkpoints_dir, opt.dataset_name, opt.name)
     opt.model_dir = os.path.join(opt.save_root, 'model')
     opt.meta_dir = os.path.join(opt.save_root, 'meta')
@@ -236,6 +242,9 @@ def main():
                     outputs, motions, threshold=0.5
                 )
             else:
+                if opt.strict_6d_metrics:
+                    require_valid_rotation_6d(outputs, split_pos=opt.split_pos, label=f'batch {i} prediction')
+                    require_valid_rotation_6d(motions, split_pos=opt.split_pos, label=f'batch {i} target')
                 metric_kwargs = dict(
                     rot_6d=bool(opt.rot_6d),
                     split_pos=opt.split_pos,

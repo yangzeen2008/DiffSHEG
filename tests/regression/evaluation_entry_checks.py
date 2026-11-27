@@ -1,10 +1,9 @@
 """Standalone eval cannot train or overwrite checkpoints; CPU fixtures only."""
 
 import ast
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import copy
 import io
-from contextlib import redirect_stdout
 from pathlib import Path
 import random
 import tempfile
@@ -36,6 +35,56 @@ class TinyBeatDataset(torch.utils.data.Dataset):
 
 
 class EvaluationEntryTests(unittest.TestCase):
+    def test_standalone_strict_6d_scores_valid_data_and_rejects_degenerate_inputs(self):
+        import eval_metrics
+
+        class SixDimensionalDataset(TinyBeatDataset):
+            def __init__(self, count):
+                super().__init__(count)
+                self.mean_pose_axis_angle = np.zeros(141, dtype=np.float32)
+                self.std_pose_axis_angle = np.ones(141, dtype=np.float32)
+
+            def __getitem__(self, index):
+                batch = super().__getitem__(index)
+                batch['pose_6d'] = torch.tensor([1., 0., 0., 0., 1., 0.]).repeat(6, 47)
+                batch['facial'] = torch.zeros(6, 51)
+                batch['pretrain_aud_feat'] = torch.zeros(6, 1024)
+                return batch
+
+        encoder = nn.Linear(1, 1)
+        checkpoint = {'encoder': encoder.state_dict()}
+        valid = SixDimensionalDataset(1)[0]['pose_6d'].unsqueeze(0)
+        invalid = valid.clone()
+        invalid[0, 2, 6:12] = 0
+        args = ['eval_metrics.py', '--dataset_name', 'beat', '--rot_6d', '--no_fgd',
+                '--batch_size', '1', '--gpu_id', '-1']
+
+        for strict, bad_side in ((True, None), (True, 'prediction'), (True, 'target'), (False, 'prediction')):
+            with self.subTest(strict=strict, bad_side=bad_side), ExitStack() as stack:
+                data = SixDimensionalDataset(1)
+                if bad_side == 'target':
+                    batch = data[0]
+                    batch['pose_6d'] = invalid[0]
+                    stack.enter_context(patch.object(SixDimensionalDataset, '__getitem__', return_value=batch))
+                gesture = invalid if bad_side == 'prediction' else valid
+                outputs = torch.cat((gesture, torch.zeros(1, 6, 51)), dim=-1)
+                trainer = SimpleNamespace(generate_batch=lambda *a: outputs,
+                                          one_hot=lambda p_id, n: torch.ones(1, n))
+                stack.enter_context(patch('sys.argv', args + (['--strict_6d_metrics'] if strict else [])))
+                stack.enter_context(patch('runner.build_models', return_value=encoder))
+                stack.enter_context(patch('torch.load', return_value=checkpoint))
+                stack.enter_context(patch('datasets.beat.BeatDataset', return_value=data))
+                stack.enter_context(patch('trainers.DDPMTrainer_beat', return_value=trainer))
+                printed = stack.enter_context(redirect_stdout(io.StringIO()))
+                stack.enter_context(redirect_stderr(io.StringIO()))
+                if strict and bad_side:
+                    with self.assertRaisesRegex(ValueError, rf'batch 0 {bad_side}: .*1/282 .*frame=2, joint=1'):
+                        eval_metrics.main()
+                    self.assertNotIn('RESULTS:', printed.getvalue())
+                else:
+                    eval_metrics.main()
+                    self.assertIn('PCK:       1.000000', printed.getvalue())
+
     def trainer(self, directory, **overrides):
         trainer = DDPMTrainer_beat.__new__(DDPMTrainer_beat)
         options = dict(
