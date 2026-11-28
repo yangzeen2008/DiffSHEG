@@ -336,6 +336,7 @@ def main():
     parser.add_argument("--no_prefix_drift", action="store_true")
     parser.add_argument("--no_ema", action="store_true")
     parser.add_argument("--per_token_cond", action="store_true")
+    parser.add_argument("--ges_adaln_smooth", action="store_true")
     parser.add_argument("--ema_decay", type=float, default=0.999)
     parser.add_argument("--sample_steps", type=int, default=10)
     parser.add_argument("--eval_every", type=int, default=15)
@@ -389,6 +390,7 @@ def main():
         pred_type=args.pred_type,
         ges_downsample=ges_ds,
         per_token_cond=args.per_token_cond,
+        ges_adaln_smooth=args.ges_adaln_smooth,
     ).to(device)
     ema_model = copy.deepcopy(model).eval()
     matcher = LatentFlowMatcher(pred_type=args.pred_type)

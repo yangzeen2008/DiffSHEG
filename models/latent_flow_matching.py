@@ -285,6 +285,7 @@ class DirectedLatentFlowModel(nn.Module):
         pred_type: str = "x0",
         ges_downsample: int = 4,
         per_token_cond: bool = False,
+        ges_adaln_smooth: bool = False,
     ):
         super().__init__()
         self.ges_latent_dim = ges_latent_dim
@@ -295,6 +296,7 @@ class DirectedLatentFlowModel(nn.Module):
         self.pred_type = pred_type
         self.ges_downsample = ges_downsample
         self.per_token_cond = per_token_cond
+        self.ges_adaln_smooth = ges_adaln_smooth
 
         self.audio_encoder = AudioEncoder1D(
             mel_dim=128, hubert_dim=1024, exp_aud_dim=192, ges_aud_dim=256,
@@ -432,11 +434,19 @@ class DirectedLatentFlowModel(nn.Module):
         h_g = self.ges_in(torch.cat([z_ges_t, prefix_ges * mask_ges, mask_ges, aud_4x, exp_cond_4x], dim=-1))
         if self.ges_pos_emb is not None:
             h_g = h_g + self.ges_pos_emb[:, : h_g.shape[1]]
-        ges_blk_cond = (
-            ges_cond_vec.unsqueeze(1) + self.ges_aud_adaln(aud_4x) + self.ges_exp_adaln(exp_cond_4x)
-            if self.per_token_cond
-            else ges_cond_vec
-        )
+        if self.per_token_cond:
+            ges_tok_mod = self.ges_aud_adaln(aud_4x) + self.ges_exp_adaln(exp_cond_4x)
+            if self.ges_adaln_smooth and ges_tok_mod.shape[1] >= 5:
+                # Zero-phase binomial [1,4,6,4,1]/16 temporal low-pass on gesture AdaLN gate:
+                # keeps prosodic 0-2.5 Hz per-token rhythm while blocking 4-7.5 Hz consonant ripple bleed-through.
+                k_lp = torch.tensor([1.0, 4.0, 6.0, 4.0, 1.0], device=ges_tok_mod.device, dtype=ges_tok_mod.dtype) / 16.0
+                c_mod = ges_tok_mod.shape[-1]
+                x_t = ges_tok_mod.transpose(1, 2)
+                x_pad = torch.cat([x_t[:, :, :1], x_t[:, :, :1], x_t, x_t[:, :, -1:], x_t[:, :, -1:]], dim=-1)
+                ges_tok_mod = F.conv1d(x_pad, k_lp.view(1, 1, 5).expand(c_mod, 1, 5), groups=c_mod).transpose(1, 2)
+            ges_blk_cond = ges_cond_vec.unsqueeze(1) + ges_tok_mod
+        else:
+            ges_blk_cond = ges_cond_vec
         for blk in self.ges_blocks:
             h_g = blk(h_g, ges_blk_cond)
         z_ges_out = self.ges_out(self.ges_out_norm(h_g))
