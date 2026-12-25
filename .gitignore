@@ -47,6 +47,7 @@ test*
 # Local environment and preserved download payloads.
 /.venv/
 /archives/downloads/
+/archives/codex_dec2026_exploratory/
 
 ## BEAT_ori
 0_BEAT_ori/outputs/*

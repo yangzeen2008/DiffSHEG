@@ -315,13 +315,72 @@ def make_fig4_1_tlfm_arch():
     print(f"[Fig] Saved {out_p}")
 
 
+def make_fig5_3_audio_timing():
+    import csv
+    csv_p = Path("logs/c010_tlfm_audio_swap_v1/timing_profiles.csv")
+    if not csv_p.exists():
+        print(f"[Skip] {csv_p} not found")
+        return
+    rows = {"v3c": [], "v4d4": []}
+    with csv_p.open("r", encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            rows[r["model"]].append((
+                float(r["human_lag_s"]),
+                float(r["match_minus_cross_r"]),
+                float(r["shift_compensation_s"]),
+                float(r["overlap_minus_control_r"]),
+            ))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 4.4), dpi=300)
+    styles = [
+        ("v3c", "TLFM-2×（全局调制）", "#2563eb", "-"),
+        ("v4d4", "TLFM-4×（逐帧调制）", "#16a34a", "-"),
+    ]
+    for key, label, col, ls in styles:
+        arr = np.asarray(rows[key], dtype=np.float64)
+        ax1.plot(arr[:, 0], arr[:, 1], label=label, color=col, ls=ls, lw=2.3)
+        ax2.plot(arr[:, 2], arr[:, 3], label=label, color=col, ls=ls, lw=2.3)
+        # Highlight exact zero-lag and 2.0s shift points
+        i0 = int(np.argmin(np.abs(arr[:, 0] - 0.0)))
+        i2 = int(np.argmin(np.abs(arr[:, 2] - 2.0)))
+        ax1.scatter([arr[i0, 0]], [arr[i0, 1]], color=col, s=42, zorder=5)
+        ax2.scatter([arr[i2, 2]], [arr[i2, 3]], color=col, s=42, zorder=5)
+
+    ax1.axvline(0.0, color="#6b7280", ls="--", lw=1.3, label="预期零偏移对齐点 (0.0 s)")
+    ax1.axhline(0.0, color="#9ca3af", lw=0.9)
+    ax1.set_xlim(-2.0, 2.0)
+    ax1.set_ylim(-0.05, 0.19)
+    ax1.set_xlabel("真人动作相对生成动作的时间偏移 (s)", fontsize=10)
+    ax1.set_ylabel("正确配对 − 错配语音相关系数差", fontsize=10)
+    ax1.set_title("(a) 语音替换干预：生成双腕速度与真人时间对齐曲线", fontsize=10.8, fontweight="bold")
+    ax1.legend(loc="upper right", fontsize=8.4, frameon=True)
+    ax1.grid(alpha=0.25)
+
+    ax2.axvline(2.0, color="#6b7280", ls="--", lw=1.3, label="预期 2.0 s 平移补偿点")
+    ax2.axhline(0.0, color="#9ca3af", lw=0.9)
+    ax2.set_xlim(0.0, 4.0)
+    ax2.set_ylim(-0.05, 0.20)
+    ax2.set_xlabel("为对齐相同语音所补偿的时间偏移 (s)", fontsize=10)
+    ax2.set_ylabel("跨种子重复相关增量（扣除无关对照）", fontsize=10)
+    ax2.set_title("(b) 语音起点推后 2 秒：跨种子生成手势时间平移验证", fontsize=10.8, fontweight="bold")
+    ax2.legend(loc="upper right", fontsize=8.4, frameon=True)
+    ax2.grid(alpha=0.25)
+
+    plt.tight_layout()
+    out_p = OUT_DIR / "fig5_3_audio_timing_causality.png"
+    plt.savefig(out_p)
+    plt.close(fig)
+    print(f"[Fig] Saved {out_p}")
+
+
 def main():
     print_verified_tables()
     make_fig3_1_nyquist()
     make_fig3_2_fk_vae_arch()
     make_fig3_3_vae_noise()
     make_fig4_1_tlfm_arch()
-    print("\nALL 4 THESIS FIGURES GENERATED!")
+    make_fig5_3_audio_timing()
+    print("\nALL 5 THESIS FIGURES GENERATED!")
 
 
 if __name__ == "__main__":
